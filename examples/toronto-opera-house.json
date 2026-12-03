@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "venue": {
+    "name": "The Opera House, Toronto · test parterre (2024)",
+    "kind": "concert",
+    "width": 13.716,
+    "depth": 28.3464,
+    "stage": {
+      "x": 6.858,
+      "y": 3.5052,
+      "width": 8.2296,
+      "depth": 7.0104,
+      "height": 1.2192
+    },
+    "rows": [],
+    "pit": {
+      "x": 6.858,
+      "y": 11.8872,
+      "width": 5.4864,
+      "depth": 7.3152
+    },
+    "provenance": {
+      "technical_reference": "https://theoperahousetoronto.com/wp-content/uploads/2024/08/Opera-House-Venue-Specs-July-2024.pdf#page=10",
+      "source_status": "Scheda storica di luglio 2024, pagina 10; il vecchio collegamento può reindirizzare alla pagina principale. Le misure originali in piedi sono trascritte nel README.",
+      "current_venue_reference": "https://www.theoperahousetoronto.com/special-events",
+      "standing_reference": "https://www.theoperahousetoronto.com/about",
+      "geometry_note": "Palco rappresentato con la larghezza utile del boccascena. Perimetro rettangolare semplificato, palco centrato. Il rettangolo del parterre è una zona scelta per il test, non un settore ufficiale. Nessuna pianta o foto originale incorporata."
+    }
+  }
+}
