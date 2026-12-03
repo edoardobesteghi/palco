@@ -92,6 +92,18 @@
       number,
     };
   }
+  function parseProject(text) {
+    let project;
+    try {
+      project = JSON.parse(text);
+    } catch {
+      throw new Error("JSON non valido. Scegli un file creato con Esporta sala.");
+    }
+    if (project?.version !== 1 || !project.venue) {
+      throw new Error("Scegli un progetto JSON creato con Esporta sala.");
+    }
+    return validate(project.venue);
+  }
   function initial(m) {
     const row = m.rows.find((r) => r.label === "F") || m.rows[Math.floor(m.rows.length / 2)];
     return row
@@ -102,5 +114,5 @@
     const dx = s.x - m.stage.x, dy = s.y - m.stage.y;
     return { distance: Math.hypot(dx, dy), angle: Math.atan2(Math.abs(dx), dy) * 180 / Math.PI };
   }
-  globalThis.PalcoModel = { demo, validate, at, initial, metrics };
+  globalThis.PalcoModel = { demo, validate, parseProject, at, initial, metrics };
 })();

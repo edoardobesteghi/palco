@@ -22,6 +22,9 @@
       <symbol id="i-pen" viewBox="0 0 24 24">
         <path d="m4 20 4.5-1 12-12a2.1 2.1 0 0 0-3.5-3.5l-12 12L4 20Zm11.5-14.5 3 3" />
       </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
       <symbol id="i-concert" viewBox="0 0 24 24">
         <path d="M3 9v6m4-10v14m5-18v22m5-18v14m4-10v6" />
       </symbol>
@@ -63,8 +66,11 @@
           </svg>palco<span>.</span>
         </div>
         <div class="tools">
-          <button id="edit" type="button" class="edit-btn">
-            <svg class="icon"><use href="#i-pen" /></svg>Modifica sala
+          <button id="upload-plan" type="button" class="edit-btn upload-btn" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>Carica pianta
+          </button>
+          <button id="edit" type="button" class="edit-btn" aria-haspopup="dialog" aria-label="Modifica sala" title="Modifica sala">
+            <svg class="icon" aria-hidden="true"><use href="#i-pen" /></svg><span>Modifica sala</span>
           </button>
           <details class="menu">
             <summary aria-label="Gestisci file della sala" title="Gestisci file">

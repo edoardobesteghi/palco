@@ -43,9 +43,12 @@ for (const folder of ["cmaps", "standard_fonts", "wasm"]) {
   }
 }
 const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
+const plans = await readFile(new URL("../Piante-Palco.zip", dist));
+await writeFile(new URL("Piante-Palco.zip", dist), plans);
 const inline = [
   `<script id="pdf-embedded" type="application/json">${json(embedded)}</script>`,
   `<script id="pdf-licenses" type="application/json">${json(licenses)}</script>`,
+  `<script>window.palcoPlanPackUrl = "data:application/zip;base64,${plans.toString("base64")}";</script>`,
   ...scripts,
 ].join("\n");
 

@@ -1,7 +1,9 @@
 """Exercise dataset uploads in real Chromium. Run with the Playwright version in test-dataset.yml."""
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from math import hypot, isclose
@@ -10,12 +12,59 @@ from pathlib import Path
 import re
 from struct import unpack
 from threading import Thread
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from playwright.sync_api import Browser, Locator, Page, expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "examples"
+PACK = ROOT / "Piante-Palco.zip"
+
+
+@dataclass(frozen=True)
+class Plan:
+    kind: str
+    standing: bool
+    # Original page/image coordinates measured from the top left. For Toronto use PDF points.
+    extent: tuple[float, float]
+    anchors: tuple[tuple[float, float], tuple[float, float]]
+    distance_m: float
+
+
+# Measured endpoints from the same source diagrams distributed to testers.
+PLANS = {
+    "01-The-Beats-Hong-Kong.png": Plan("concert", False, (704, 928), ((122, 157), (582, 157)), 7.2),
+    "02-Toronto-parterre.pdf": Plan("concert", True, (390, 825), ((30.408, 762.3136), (359.592, 762.3136)), 13.716),
+    "03-Teatro-Olimpico-Vicenza.png": Plan("concert", False, (1280, 950), ((256, 310), (1024, 310)), 24),
+    "04-Courthouse-Soho-cinema.png": Plan("cinema", False, (860, 1440), ((170, 193), (690, 193)), 5.2),
+    "05-Norwood-Concert-Hall.png": Plan("concert", True, (1080, 1636), ((86, 1418), (994, 1418)), 22.7),
+    "06-Hamilton-Field-cinema.png": Plan("cinema", False, (1000, 1230), ((100, 409), (900, 409)), 14.1224),
+}
+
+
+def unpack_venue_plans(destination: Path):
+    projects = []
+    with ZipFile(PACK) as archive:
+        plans = [entry for entry in archive.infolist() if Path(entry.filename).suffix.lower() in {".png", ".pdf", ".jpg", ".jpeg", ".webp"}]
+        expected = {f"Piante-Palco/{name}" for name in PLANS}
+        assert len(plans) == len(expected) and {e.filename for e in plans} == expected, "Unexpected or missing venue plan in the tester download"
+        for entry in plans:
+            path = destination / Path(entry.filename).name
+            path.write_bytes(archive.read(entry))
+        for entry in archive.infolist():
+            path = Path(entry.filename)
+            if path.parent.as_posix() != "Piante-Palco/Progetti-pronti" or path.suffix != ".json":
+                continue
+            data = archive.read(entry)
+            project = json.loads(data)
+            assert project["version"] == 1
+            local = destination / path.name
+            local.write_bytes(data)
+            projects.append((local, project["venue"]))
+    assert len(projects) == 2 and {bool(v["rows"]) for _, v in projects} == {True, False}, "Expected the seated and standing venue projects in Progetti-pronti/"
+    return [destination / name for name in PLANS], projects
+
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
@@ -37,11 +86,13 @@ def serve_app():
 
 
 @contextmanager
-def demo_page(browser: Browser, url: str, touch=False):
+def demo_page(browser: Browser, url: str, touch=False, offline=False):
     viewport = {"width": 390, "height": 844} if touch else {"width": 1360, "height": 900}
     context = browser.new_context(viewport=viewport, reduced_motion="reduce", has_touch=touch,
                                   is_mobile=touch, device_scale_factor=1)
     try:
+        if offline:
+            context.set_offline(True)
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -51,6 +102,15 @@ def demo_page(browser: Browser, url: str, touch=False):
         assert not errors, f"Browser errors: {errors}"
     finally:
         context.close()
+
+
+def check_download(dialog: Locator):
+    link = dialog.get_by_role("link", name="Piante e guida per la prova (.zip)")
+    with dialog.page.expect_download() as downloading:
+        link.click()
+    download = downloading.value
+    assert download.suggested_filename == PACK.name
+    assert sha256(download.path().read_bytes()).digest() == sha256(PACK.read_bytes()).digest(), "The UI download differs from the distributed fixture ZIP"
 
 
 def mark_plan(page: Page, svg: Locator, x_fraction: float, y_fraction: float):
@@ -276,73 +336,137 @@ def click_seat(page: Page, row: str, number: int):
         raise
 
 
-def test_png(page: Page, file: Path, name: str, reference: dict | None):
-    with file.open("rb") as stream:
-        header = stream.read(24)
-    assert header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR", file
-    width, height = unpack(">II", header[16:24])
-    if reference:
-        assert (width, height) == (reference["width_px"], reference["height_px"])
-        calibration = reference["calibration"]
-        marks = [(x / width, y / height) for x, y in calibration["points_px"]]
-        known_length = calibration["distance_m"]
-        expected_width = width / reference["pixels_per_meter"]
-        expected_depth = height / reference["pixels_per_meter"]
-    else:
-        # Plans without source scale still exercise the full operator workflow.
-        marks = [(0.2, 0.4), (0.8, 0.4)]
-        known_length = 12
-        expected_width = 20
-        expected_depth = expected_width * height / width
-    page.get_by_role("button", name="Modifica sala").click()
-    dialog = page.get_by_role("dialog")
+def test_plan_upload(page: Page, file: Path, plan: Plan, check_errors=False):
+    width, height = plan.extent
+    if file.suffix == ".png":
+        with file.open("rb") as stream:
+            header = stream.read(24)
+        assert header[:8] == b"\x89PNG\r\n\x1a\n" and unpack(">II", header[16:24]) == plan.extent, file.name
+    (ax, ay), (bx, by) = plan.anchors
+    units_per_meter = hypot(bx - ax, by - ay) / plan.distance_m
+    name = file.stem[3:] + " · collaudo"
+    page.get_by_role("button", name="Carica pianta", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Carica una pianta")
     svg = dialog.locator('[data-id="svg"]')
-    dialog.locator('input[type="file"]').set_input_files(file)
-    status = dialog.get_by_role("status")
+    upload = dialog.locator('[data-id="file"]')
+    status = dialog.locator('[data-id="status"]')
+    apply = dialog.locator('[data-do="save"]')
+    expect(upload).to_be_focused()
+    expect(apply).to_be_disabled()
+    if check_errors:
+        check_download(dialog)
+        upload.set_input_files(PACK)
+        expect(status).to_contain_text(re.compile(r"estrai|estrarre|scompatta", re.I))
+        upload.set_input_files({"name": "scheda.txt", "mimeType": "text/plain", "buffer": b"test"})
+        expect(status).to_contain_text(re.compile(r"PDF|PNG", re.I))
+    upload.set_input_files(file)
     expect(status).to_contain_text("Nuova pianta pronta")
+    expect(dialog.locator('[data-id="source"]')).to_contain_text(file.name)
+    expect(svg.locator('image[href^="data:image/"]')).to_have_count(1)
     dialog.get_by_label("Nome sala").fill(name)
-    dialog.get_by_label("Distanza nota (m)").fill(str(known_length))
-    dialog.get_by_role("button", name="Segna due punti").click()
-    for x, y in marks:
-        mark_plan(page, svg, x, y)
+    dialog.locator('[data-id="kind"]').select_option(plan.kind)
+    if check_errors:
+        apply.click()
+        expect(status).to_contain_text(re.compile(r"scala", re.I))
+    dialog.get_by_label("Distanza nota (m)").fill(str(plan.distance_m))
+    dialog.locator('[data-do="calibrate"]').click()
+    for x, y in plan.anchors:
+        mark_plan(page, svg, x / width, y / height)
     expect(status).to_have_text("Modifica registrata nella bozza.")
 
-    dialog.get_by_role("button", name="File e posti").click()
-    dialog.get_by_label("Posti", exact=True).fill("8")
-    dialog.get_by_role("button", name="Disegna nuova fila").click()
-    mark_plan(page, svg, 0.2, 0.72)
-    mark_plan(page, svg, 0.8, 0.72)
-    expect(status).to_have_text("Modifica registrata nella bozza.")
-    dialog.get_by_role("button", name="Palco", exact=True).click()
-    dialog.get_by_role("button", name="Segna il centro").click()
-    mark_plan(page, svg, 0.5, 0.2)
-    expect(status).to_have_text("Modifica registrata nella bozza.")
-    dialog.get_by_role("button", name="Applica alla sala").click()
+    # Soho publishes the screen dimensions. Norwood publishes its stage size and dance-floor size.
+    # Other cases use simple test annotations, independent of the source drawing.
+    soho = file.name == "04-Courthouse-Soho-cinema.png"
+    norwood = file.name == "05-Norwood-Concert-Hall.png"
+    stage_width, stage_depth = round(width / units_per_meter * .4, 3), round(height / units_per_meter * .08, 3)
+    stage_y = .2
+    if soho:
+        stage_width, stage_y = 5.2, 193 / height
+    elif norwood:
+        stage_width, stage_depth, stage_y = 16.2, 14.4, 408 / height
+    dialog.get_by_role("button", name="Configura schermo" if plan.kind == "cinema" else "Configura palco").click()
+    dialog.locator('[data-id="sw"]').fill(str(stage_width))
+    dialog.locator('[data-id="sd"]').fill(str(stage_depth))
+    if soho:
+        dialog.locator('[data-id="screenFields"] summary').click()
+        dialog.get_by_label("Altezza dello schermo (m)", exact=True).fill("2.4")
+        # Bottom height is a test input; the venue publishes only the screen height and width.
+        dialog.get_by_label("Bordo inferiore dal pavimento (m)", exact=True).fill("0.85")
+    elif norwood:
+        dialog.locator('[data-id="sh"]').fill("1.25")
+    dialog.locator('[data-do="placeStage"]').click()
+    mark_plan(page, svg, .5, stage_y)
+    expect(status).to_contain_text("Modifica registrata")
+    if check_errors:
+        apply.click()
+        expect(status).to_contain_text(re.compile(r"fila|parterre", re.I))
+    if plan.standing:
+        dialog.get_by_role("button", name="Traccia parterre").click()
+        mark_plan(page, svg, .34, .42)
+        dialog.get_by_role("button", name="Annulla tracciamento").click()
+        dialog.locator('[data-do="drawPit"]').click()
+        corners = [(340 / width, 792 / height), (740 / width, 1032 / height)] if norwood else [(.3, .46), (.7, .68)]
+        for x, y in corners:
+            mark_plan(page, svg, x, y)
+    else:
+        if not check_errors:  # The missing-audience validation opens this tab itself.
+            dialog.get_by_role("button", name="Aggiungi poltrone").click()
+        dialog.get_by_label("Posti", exact=True).fill("8")
+        dialog.locator('[data-do="rowDraw"]').click()
+        mark_plan(page, svg, .2, .72)
+        mark_plan(page, svg, .8, .72)
+    expect(status).to_contain_text("Modifica registrata")
+    apply.click()
     expect(dialog).to_have_count(0)
+    expect(page.locator("#venue-name")).to_have_text(name)
     expect(page.locator("#status")).to_contain_text("Sala salvata in questo browser")
 
     page.reload()
+    page.locator("#" + plan.kind).click()
     expect(page.locator("#venue-name")).to_have_text(name)
-    expect(page.locator("#seat-name")).to_have_text("Fila A · Posto 4")
-    expect(page.locator("#map .vm-seat")).to_have_count(8)
+    expect(page.locator("#map .vm-seat")).to_have_count(0 if plan.standing else 8)
+    expect(page.locator("#map .vm-pit")).to_have_count(int(plan.standing))
     expect(page.locator('#map image[href^="data:image/jpeg;base64,"]')).to_have_count(1)
+    expect(page.locator("#seat-name")).to_have_text("Parterre" if plan.standing else "Fila A · Posto 4")
     page.get_by_label("Gestisci file della sala").click()
     with page.expect_download() as downloading:
         page.get_by_role("button", name="Esporta sala (.json)").click()
     saved = json.loads(downloading.value.path().read_text(encoding="utf-8"))["venue"]
-    # Pointer coordinates are rounded to physical pixels by the browser.
-    for key, expected in (("width", expected_width), ("depth", expected_depth)):
-        assert isclose(saved[key], expected, rel_tol=0.025), f"{file.name}: {key} {saved[key]} vs {expected} m"
-    assert saved["stage"]["y"] < saved["rows"][0]["a"]["y"] and saved["pit"] is None
-    click_seat(page, "A", 1)
+    assert saved["kind"] == plan.kind
+    assert saved["stage"]["width"] == stage_width and saved["stage"]["depth"] == stage_depth
+    if soho:
+        assert saved["stage"]["screenHeight"] == 2.4 and saved["stage"]["screenBottom"] == .85
+    elif norwood:
+        assert saved["stage"]["height"] == 1.25
+        assert isclose(saved["pit"]["width"], 10, abs_tol=.2) and isclose(saved["pit"]["depth"], 6, abs_tol=.2)
+    # The envelope includes drawing margins. Rounded physical clicks have a small measurement tolerance.
+    for key, expected in (("width", width / units_per_meter), ("depth", height / units_per_meter)):
+        assert isclose(saved[key], expected, rel_tol=.025), f"{file.name}: {key} {saved[key]} vs {expected:.2f} m"
+    if plan.standing:
+        assert not saved["rows"] and saved["pit"]["y"] > saved["stage"]["y"]
+        page.locator("#map .vm-pit").press("ArrowUp")
+        expect(page.locator("#posture")).to_have_text("In piedi")
+    else:
+        assert saved["stage"]["y"] < saved["rows"][0]["a"]["y"] and saved["pit"] is None
+        click_seat(page, "A", 1)
     check_render(page)
 
 
-def test_project(page: Page, file: Path, venue: dict):
-    page.locator("summary[aria-label='Gestisci file della sala']").click()
-    with page.expect_file_chooser() as chooser:
-        page.get_by_role("button", name="Apri sala da file").click()
-    chooser.value.set_files(file)
+def test_project(page: Page, file: Path, venue: dict, via_editor=False):
+    if via_editor:
+        page.locator("#upload-plan").click()
+        dialog = page.get_by_role("dialog")
+        dialog.locator('[data-id="file"]').set_input_files(file)
+        expect(dialog.locator('[data-id="status"]')).to_contain_text("Progetto Palco pronto")
+        expect(dialog.get_by_label("Nome sala")).to_have_value(venue["name"])
+        expect(page.locator("#venue-name")).to_have_text("Arena Lumen")
+        dialog.locator('[data-do="save"]').click()
+        expect(dialog).to_have_count(0)
+    else:
+        page.locator("summary[aria-label='Gestisci file della sala']").click()
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role("button", name="Apri sala da file").click()
+        chooser.value.set_files(file)
     expect(page.locator("#venue-name")).to_have_text(venue["name"])
     expect(page.locator("#status")).to_contain_text("Sala salvata in questo browser")
     page.reload()
@@ -378,31 +502,23 @@ def test_project(page: Page, file: Path, venue: dict):
 
 
 def main():
-    images = sorted(path for path in (EXAMPLES / "datasets").rglob("*") if path.suffix.lower() == ".png" and path.is_file())
-    if not images:
-        raise SystemExit("No PNG samples in examples/datasets/; refusing to pass an empty suite.")
-    manifest_path = EXAMPLES / "datasets" / "floorplanqa" / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    references = {manifest_path.parent / sample["png"]: sample for sample in manifest["samples"]}
-    assert references and references.keys() <= set(images), "Missing PNG for FloorplanQA scale checks"
-    projects = []
-    for path in sorted(EXAMPLES.rglob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(data, dict) and "venue" in data and "version" in data:
-            projects.append((path, data["venue"]))
-
-    with serve_app() as url, sync_playwright() as playwright:
+    with TemporaryDirectory() as tmp, serve_app() as url, sync_playwright() as playwright:
+        images, projects = unpack_venue_plans(Path(tmp))
         browser = playwright.chromium.launch()
         try:
             for i, path in enumerate(images, start=1):
-                print(f"[PNG {i}/{len(images)}] {path.relative_to(ROOT)}", flush=True)
+                print(f"[Upload {i}/{len(images)}] {path.name}", flush=True)
                 with demo_page(browser, url) as page:
-                    test_png(page, path, f"Collaudo PNG {i:03d}", references.get(path))
+                    test_plan_upload(page, path, PLANS[path.name], check_errors=(i == 1))
             for path, venue in projects:
-                print(f"[JSON] {path.relative_to(ROOT)}", flush=True)
+                print(f"[JSON] Progetti-pronti/{path.name}", flush=True)
                 with demo_page(browser, url) as page:
-                    test_project(page, path, venue)
+                    test_project(page, path, venue, via_editor=bool(venue["rows"]))
                     keyboard_look(page)
+            print("[Offline] Download the tester pack from the standalone HTML with networking disabled", flush=True)
+            with demo_page(browser, (ROOT / "Palco.html").as_uri(), offline=True) as page:
+                page.locator("#upload-plan").click()
+                check_download(page.get_by_role("dialog"))
             print("[Camera] Desktop mouse, keyboard, resize, seat change and touch gestures", flush=True)
             with demo_page(browser, url) as page:
                 test_head_look(page)
@@ -412,7 +528,7 @@ def main():
                 test_pov_accessibility(page)
         finally:
             browser.close()
-    print(f"Verified {len(images)} PNG, {len(references)} source scales and {len(projects)} venue JSON files in Chromium.")
+    print(f"Verified {len(images)} venue PNG/PDF uploads with known calibration marks and {len(projects)} venue JSON files in Chromium.")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ Dal posto selezionato si può ruotare lo sguardo trascinando la scena con il mou
 
 ## Dalla planimetria alla sala
 
-La [cartella di prova](Piante-Palco.zip) contiene le piante di The Beats e The Opera House, quattro interni e le distanze per calibrarle.
+Apri **Carica pianta** per importare un disegno o un progetto già pronto. La [cartella di prova](Piante-Palco.zip) contiene sei piante di teatri, sale da concerto e cinema con riferimenti di calibrazione. La [guida per i tester](docs/guida-tester.md) propone due prove complete, un concerto in piedi a Toronto e una sala cinematografica a Londra.
 
 1. Importa una pianta orientata con il palco in alto. I formati supportati sono PNG, JPG, WebP e PDF (prima pagina). Per i disegni CAD è richiesta un’esportazione PDF.
 2. Calibra la scala con una distanza nota in metri tra due punti del disegno.
@@ -40,7 +40,7 @@ Il test di integrazione `tests/smoke-dom.mjs` usa LinkeDOM e un Canvas Skia per 
 
 ## Riferimenti
 
-Il [dataset di collaudo](examples/datasets/README.md) comprende i layout metrici FloorplanQA e un caso concerto di Hong Kong con conteggi verificabili.
+Il [dataset di collaudo](examples/datasets/README.md) include sei piante calibrabili, due sale configurate e i dati dei posti di The Beats a Hong Kong.
 
 - Esempio del flusso di selezione e vista da una poltrona cinematografica. [seats.movie](https://seats.movie/)
 - Lettura della prima pagina PDF e rasterizzazione alla scala di visualizzazione. [Mozilla PDF.js](https://mozilla.github.io/pdf.js/examples/)

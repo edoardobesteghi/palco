@@ -120,6 +120,23 @@ h1, h2, h3, p, dl, dd {
 .edit-btn .icon {
   width: 15px;
 }
+.upload-btn {
+  color: #14180a;
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.upload-btn:hover {
+  background: #e9ff91;
+}
+@media (max-width: 520px) {
+  #edit span {
+    display: none;
+  }
+  #edit {
+    justify-content: center;
+    width: 39px;
+  }
+}
 .menu {
   position: relative;
 }

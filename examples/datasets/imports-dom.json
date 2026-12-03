@@ -1,130 +1,147 @@
-{
-  "method": "Importazione come File nell’editor con DOM simulato e canvas raster nativo. Scala documentata del disegno, una fila di cinque posti e un palco inseriti dal test. Salvataggio, ricarica e cambio di posto verificati.",
-  "results": [
-    {
-      "file": "floorplanqa/bedroom_0.png",
-      "sha256": "54857dc737dd1604bc109b87d141c3471f83e730c5840ea61f11fd8fa7c7e593",
-      "bytes": 2511,
-      "input": [
-        497,
-        561
+[
+  {
+    "file": "01-The-Beats-Hong-Kong.png",
+    "sha256": "b68f3b74952466a51be9f2e05cc03db08fd2f07addfce1c3972a20cffac5d77e",
+    "bytes": 43861,
+    "input": [
+      704,
+      928
+    ],
+    "unit": "px",
+    "rasterPx": [
+      704,
+      928
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        52.7273
       ],
-      "unit": "px",
-      "rasterPx": [
-        497,
-        561
-      ],
-      "testGeometry": {
-        "pixelsPerMeter": 160,
-        "calibratedMeters": [
-          3.1063,
-          3.5062
-        ],
-        "insertedSeats": 5
-      },
-      "meanThumbnailError": 0.29,
-      "frameSha256": "fb15ee016ddc824ed369cb63a15c35784093a7a519e15d05b136d2cfa2e1bf7d",
-      "ok": true
+      "insertedSeats": 5
     },
-    {
-      "file": "floorplanqa/hssd_0.png",
-      "sha256": "0b651c669257c37336999df5306031cb39c2f95a128c6c9d8586c516f843f47f",
-      "bytes": 13909,
-      "input": [
-        1251,
-        941
+    "meanThumbnailError": 0.65,
+    "frameSha256": "f62c45c83a5a728701391c4f7e06a3196cfbadb34c7223c5b3963159f0653e21",
+    "ok": true
+  },
+  {
+    "file": "03-Teatro-Olimpico-Vicenza.png",
+    "sha256": "a98d514a3892bb5c70200c24e1cd07bfd44a84af1545e026e0ee3e4fe1f5bdec",
+    "bytes": 254087,
+    "input": [
+      1280,
+      950
+    ],
+    "unit": "px",
+    "rasterPx": [
+      1280,
+      950
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        29.6875
       ],
-      "unit": "px",
-      "rasterPx": [
-        1251,
-        941
-      ],
-      "testGeometry": {
-        "pixelsPerMeter": 160,
-        "calibratedMeters": [
-          7.8187,
-          5.8812
-        ],
-        "insertedSeats": 5
-      },
-      "meanThumbnailError": 0.46,
-      "frameSha256": "817b1f4b1853bd874572ce20943044a0f2bf4f00232b68f8a16a564755cc5d54",
-      "ok": true
+      "insertedSeats": 5
     },
-    {
-      "file": "floorplanqa/kitchen_0.png",
-      "sha256": "5ba0523541e3d0daf7b58a3c34d35132e0f6e3b7c1331f8ae07fd726d64c4681",
-      "bytes": 1971,
-      "input": [
-        497,
-        449
+    "meanThumbnailError": 1.02,
+    "frameSha256": "87bf3cd6c5f7e21db1b29f25fdbe1640887b4d3b29153ed6ac8be22f743a41d8",
+    "ok": true
+  },
+  {
+    "file": "04-Courthouse-Soho-cinema.png",
+    "sha256": "e109b083207b45d3667233028a4d2c3a206702f51d839472b7ff93ed18712aca",
+    "bytes": 35547,
+    "input": [
+      860,
+      1440
+    ],
+    "unit": "px",
+    "rasterPx": [
+      860,
+      1440
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        66.9767
       ],
-      "unit": "px",
-      "rasterPx": [
-        497,
-        449
-      ],
-      "testGeometry": {
-        "pixelsPerMeter": 160,
-        "calibratedMeters": [
-          3.1063,
-          2.8062
-        ],
-        "insertedSeats": 5
-      },
-      "meanThumbnailError": 0.35,
-      "frameSha256": "5f461202c2617a7fb1617d2bc1544635a0ea2587695fdcf205dffc75872e9b1a",
-      "ok": true
+      "insertedSeats": 5
     },
-    {
-      "file": "floorplanqa/living_room_0.png",
-      "sha256": "ac0831c1550f8db37618fbe64a65bdd59fac48f429d21ff3b83ddb5b4c6244da",
-      "bytes": 4564,
-      "input": [
-        657,
-        977
+    "meanThumbnailError": 0.87,
+    "frameSha256": "e5c46e897fdbf69b3e1c517eba385a0268fd31b20f824a76fb2828832d40a2b0",
+    "ok": true
+  },
+  {
+    "file": "05-Norwood-Concert-Hall.png",
+    "sha256": "034b65b5a41efccf30f4537319bd032963e694aafee28dc648ec1b68bf0de9f3",
+    "bytes": 62873,
+    "input": [
+      1080,
+      1636
+    ],
+    "unit": "px",
+    "rasterPx": [
+      990,
+      1500
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        60.6061
       ],
-      "unit": "px",
-      "rasterPx": [
-        657,
-        977
-      ],
-      "testGeometry": {
-        "pixelsPerMeter": 160,
-        "calibratedMeters": [
-          4.1063,
-          6.1063
-        ],
-        "insertedSeats": 5
-      },
-      "meanThumbnailError": 0.31,
-      "frameSha256": "74c32d088c8d75607936571bc3c5f79ed671dd318471403e47589cb7e343f526",
-      "ok": true
+      "insertedSeats": 5
     },
-    {
-      "file": "hk-seats/the-beats.png",
-      "sha256": "b68f3b74952466a51be9f2e05cc03db08fd2f07addfce1c3972a20cffac5d77e",
-      "bytes": 43861,
-      "input": [
-        704,
-        928
+    "meanThumbnailError": 0.92,
+    "frameSha256": "dc1296b5689b3865c02edc024d2e5841c632f30dc5d11a8970d7a70350333f4c",
+    "ok": true
+  },
+  {
+    "file": "06-Hamilton-Field-cinema.png",
+    "sha256": "7f18391022db22eac0b07afc94baa4882d8c9c8a666bda9085dde68a79286b4e",
+    "bytes": 262113,
+    "input": [
+      1000,
+      1230
+    ],
+    "unit": "px",
+    "rasterPx": [
+      1000,
+      1230
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        49.2
       ],
-      "unit": "px",
-      "rasterPx": [
-        704,
-        928
+      "insertedSeats": 5
+    },
+    "meanThumbnailError": 0.87,
+    "frameSha256": "9f3a9916715f1c2e084e54230895b3379a42d17a3e6ee00432f77de07cb436c7",
+    "ok": true
+  },
+  {
+    "file": "02-Toronto-parterre.pdf",
+    "sha256": "380b5eef78c5856e3732cfec804b857125eb5635133684536459b933f1412340",
+    "bytes": 48934,
+    "input": [
+      390,
+      825
+    ],
+    "unit": "pt",
+    "pages": 1,
+    "rasterPx": [
+      709,
+      1500
+    ],
+    "testGeometry": {
+      "calibratedMeters": [
+        40,
+        84.6262
       ],
-      "testGeometry": {
-        "pixelsPerMeter": 64,
-        "calibratedMeters": [
-          11,
-          14.5
-        ],
-        "insertedSeats": 5
-      },
-      "meanThumbnailError": 0.65,
-      "frameSha256": "37678b32256f9521146b726b935482dfa2a277e3910ec896501a36f7320e8c7c",
-      "ok": true
-    }
-  ]
-}
+      "insertedSeats": 5
+    },
+    "meanThumbnailError": 3.54,
+    "frameSha256": "82c7cb4dceb8054fddfde5a412efd35becebe54d4d44c87c1b0bac00cb772396",
+    "ok": true
+  }
+]

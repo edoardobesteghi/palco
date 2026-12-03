@@ -193,6 +193,7 @@
     repaint();
   }
   byId("edit").addEventListener("click", () => openVenueEditor(model, save));
+  byId("upload-plan").addEventListener("click", () => openVenueEditor(model, save, { upload: true }));
   const menu = document.querySelector(".menu");
   document.addEventListener("click", (event) => {
     if (!menu.contains(event.target)) menu.open = false;
@@ -221,13 +222,9 @@
     if (!file) return;
     try {
       if (file.size > 15_000_000) throw new Error("Il file supera il limite di 15 MB.");
-      const project = JSON.parse(await file.text());
-      if (project.version !== 1 || !project.venue) {
-        throw new Error("Scegli una sala esportata da Palco.");
-      }
-      save(project.venue);
+      save(PalcoModel.parseProject(await file.text()));
     } catch (error) {
-      notify(error instanceof SyntaxError ? "JSON non valido." : error.message);
+      notify(error.message);
     }
   });
   function fullState() {

@@ -87,6 +87,8 @@
 .ve-plan svg{width:100%;flex:1;min-height:160px;touch-action:manipulation;cursor:crosshair;background:#0d0e15;border:1px solid #30313d;border-radius:10px}
 .ve-plan p,.ve-help{font-size:13px;color:#b9b8cb;margin:2px 0}
 .ve-plan .ve-instruction{color:#d7fa58;min-height:20px}
+.ve-next{display:flex;flex-wrap:wrap;gap:6px}
+.ve-next button{font-size:13px;min-height:36px;padding:5px 10px}
 .ve-controls{overflow:auto;padding:14px 18px 22px}
 .ve-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:16px}
 .ve-tabs button{font-size:13px;min-height:34px;padding:6px 10px}
@@ -95,45 +97,70 @@
 .ve-controls label{display:flex;flex-direction:column;gap:4px;color:#cac9d6;font-size:13px;margin:6px 0}
 .ve-controls input,.ve-controls select{width:100%;min-width:0;font:inherit;color:#f3f2fa;background:#1d1d28;border:1px solid #42424f;border-radius:7px;padding:8px}
 .ve-dialog input[type=file]{font-size:12px}
+.ve-source{border:1px solid #49523b;background:#242a20;border-radius:10px;padding:10px 12px}
+.ve-source strong{color:#eff9d3}
+.ve-source p{margin:4px 0}
+.ve-source a{display:inline-block;margin-top:3px;color:#dcf68c;font-size:13px;text-underline-offset:3px}
+.ve-screen{margin-top:12px;padding:8px 10px;border:1px solid #414150;border-radius:8px}
+.ve-screen summary{cursor:pointer;color:#e3e3ed;font-size:14px}
+.ve-screen[open] summary{margin-bottom:8px}
+.ve-file-name{overflow-wrap:anywhere;color:#ddf593}
+.ve-bottom .ve-error{color:#ffc096}
 .ve-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}
 .ve-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .ve-bottom{border-top:1px solid #373740}
 .ve-bottom .ve-help{flex:1}
 .ve-dialog [hidden]{display:none!important}
-@media(max-width:700px){.ve-dialog{height:96dvh;max-height:96dvh;width:97vw;max-width:97vw}.ve-main{display:flex;flex-direction:column;overflow:auto;min-height:0}.ve-plan{flex-shrink:0;height:32dvh;min-height:175px;padding:8px 12px;border-right:0;border-bottom:1px solid #383841;gap:3px}.ve-plan svg{min-height:90px}.ve-plan .ve-key{display:none}.ve-controls{overflow:visible;padding:10px 12px}.ve-tabs{margin-bottom:5px}.ve-top,.ve-bottom{padding:9px 12px}.ve-top h2{font-size:18px}.ve-bottom .ve-help{font-size:12px}.ve-dialog button{min-height:36px}.ve-fields{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}}
+.ve-dialog.ve-awaiting{width:min(560px,96vw);height:auto}
+.ve-awaiting .ve-shell{height:auto}
+.ve-awaiting .ve-main{display:block;flex:none;overflow:auto}
+.ve-awaiting .ve-plan,.ve-awaiting .ve-tabs{display:none}
+@media(max-width:700px){.ve-dialog{height:96dvh;max-height:96dvh;width:97vw;max-width:97vw}.ve-main{display:flex;flex-direction:column;overflow:auto;min-height:0}.ve-plan{flex-shrink:0;height:auto;min-height:0;padding:8px 12px;border-right:0;border-bottom:1px solid #383841;gap:3px}.ve-plan svg{flex:none;height:clamp(135px,26dvh,215px);min-height:0}.ve-plan .ve-key{display:none}.ve-controls{overflow:visible;padding:10px 12px}.ve-tabs{margin-bottom:5px}.ve-top,.ve-bottom{padding:9px 12px}.ve-top h2{font-size:18px}.ve-bottom .ve-help{font-size:12px}.ve-dialog button{min-height:36px}.ve-fields{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}}
 `;
   const num = (id, label, value, min, max, step = "any") =>
     `<label>${label}<input data-id="${id}" type="number" step="${step}" min="${min}" max="${max}" value="${value}" required></label>`;
 
-  function openVenueEditor(model, onSave) {
+  function openVenueEditor(model, onSave, { upload = false } = {}) {
     if (document.querySelector(".ve-dialog")) return;
-    const draft = structuredClone(model);
+    let draft = structuredClone(model);
     const dialog = document.createElement("dialog");
-    dialog.className = "ve-dialog";
+    dialog.className = upload ? "ve-dialog ve-awaiting" : "ve-dialog";
     dialog.setAttribute("aria-labelledby", "ve-heading");
     dialog.innerHTML = `<style>${css}</style><div class="ve-shell">
-      <div class="ve-top"><h2 id="ve-heading">Modifica sala</h2><button type="button" data-do="close" aria-label="Chiudi editor">Chiudi</button></div>
+      <div class="ve-top"><h2 id="ve-heading">${
+      upload ? "Carica una pianta" : "Modifica sala"
+    }</h2><button type="button" data-do="close" aria-label="Chiudi editor">Chiudi</button></div>
       <div class="ve-main"><section class="ve-plan" aria-label="Pianta della sala">
         <svg data-id="svg" tabindex="0" role="application" aria-label="Pianta interattiva. Usa le frecce per muovere il cursore e Invio per segnare un punto."></svg>
-        <p data-id="instruction" class="ve-instruction" aria-live="polite"></p><p class="ve-key">Sulla pianta puoi usare anche frecce e Invio. Maiuscole + freccia sposta di un metro.</p>
+        <p data-id="instruction" class="ve-instruction" aria-live="polite"></p>
+        <div class="ve-next" data-id="next" hidden>
+          <button data-go="plan">Imposta scala</button><button data-go="stage">Configura palco</button>
+          <button data-go="rows">Aggiungi poltrone</button><button data-go="pit">Traccia parterre</button>
+          <button data-do="cancelDraw">Annulla tracciamento</button>
+        </div>
+        <p class="ve-key">Frecce per spostarti, Invio per segnare il punto. Maiuscole + freccia sposta di un metro.</p>
       </section><div class="ve-controls">
-        <div class="ve-tabs" aria-label="Strumenti"><button data-tab="plan">Pianta</button><button data-tab="rows">File e posti</button><button data-tab="stage">Palco</button><button data-tab="pit">Parterre</button></div>
-        <section data-panel="plan"><h3>Pianta della sala</h3>
-          <label>Nome sala<input data-id="name" maxlength="60" required></label>
+        <div class="ve-tabs" aria-label="Strumenti"><button data-tab="plan">Pianta</button><button data-tab="stage">Palco</button><button data-tab="rows">File e posti</button><button data-tab="pit">Parterre</button></div>
+        <section data-panel="plan">
+          <div class="ve-source">
+            <label><strong>Apri una pianta o un progetto Palco</strong><input data-id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.json,application/pdf,image/png,image/jpeg,image/webp,application/json" aria-describedby="ve-file-help"></label>
+            <p class="ve-help" id="ve-file-help">Pianta in PDF (pagina 1), PNG, JPG o WebP, con il palco in alto. Un progetto Palco in JSON contiene già la sala. Se hai uno ZIP, estrai prima il file.</p>
+            <a data-id="samples" download="Piante-Palco.zip">Piante e guida per la prova (.zip)</a>
+            <p data-id="source" class="ve-file-name" hidden></p>
+          </div>
+          <div data-id="settings"><label>Nome sala<input data-id="name" maxlength="100" required></label>
           <label>Tipo di vista<select data-id="kind"><option value="concert">Concerto</option><option value="cinema">Cinema</option></select></label>
-          <label>Nuova pianta · PDF, PNG, JPG o WebP<input data-id="file" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"></label>
-          <p class="ve-help">Una nuova pianta sostituisce la sala nella bozza. Per i PDF usiamo la prima pagina. Orienta il palco verso il bordo superiore della pianta.</p>
-          <h3>Scala della pianta</h3><div class="ve-fields">${
+          <h3>Scala della pianta</h3><p class="ve-help">Scegli una linea di lunghezza nota, per esempio una parete quotata. Inserisci i metri reali e segna i due estremi sulla pianta.</p><div class="ve-fields">${
       num("distance", "Distanza nota (m)", 10, .05, 10000)
     }</div>
-          <div class="ve-actions"><button data-do="calibrate">Segna due punti</button></div><p data-id="scale" class="ve-help"></p>
+          <div class="ve-actions"><button data-do="calibrate">Segna due punti</button></div><p data-id="scale" class="ve-help"></p></div>
         </section>
-        <section data-panel="rows" hidden><h3>File e posti</h3><label>Fila<select data-id="row"></select></label>
+        <section data-panel="rows" hidden><h3>File e posti</h3><p class="ve-help">Inserisci i posti della fila e la quota del suo pavimento. Scegli «Disegna nuova fila», poi segna il centro del primo e dell’ultimo posto.</p><label>Fila<select data-id="row"></select></label>
           <div class="ve-fields">${num("count", "Posti", 12, 1, 500, 1)}${
       num("elevation", "Quota fila (m)", 0, 0, 100)
     }</div>
           <div class="ve-actions"><button data-do="rowDraw">Disegna nuova fila</button><button data-do="rowEdit">Aggiorna fila</button><button data-do="rowRemove">Elimina fila</button></div>
-          <h3>Duplica la fila selezionata</h3><div class="ve-fields">${
+          <h3>Duplica la fila selezionata</h3><p class="ve-help">La distanza è il passo fra le file. Il dislivello è quanto sale ogni fila successiva.</p><div class="ve-fields">${
       num("copies", "Copie", 1, 1, 100, 1)
     }${num("spacing", "Distanza (m)", 1, .1, 100)}${num("rise", "Dislivello (m)", .15, 0, 10)}</div>
           <div class="ve-actions"><button data-do="rowCopy">Duplica</button></div>
@@ -141,25 +168,42 @@
         <section data-panel="stage" hidden><h3 data-id="stageTitle">Palco</h3>
           <div class="ve-fields">${num("sw", "Larghezza (m)", 8, .1, 10000)}${
       num("sd", "Profondità (m)", 3, .1, 10000)
-    }${num("sh", "Altezza (m)", 1, 0, 100)}</div>
+    }${num("sh", "Altezza pedana (m)", 1, 0, 100)}</div>
+          <p class="ve-help" data-id="stageHelp"></p>
+          <details data-id="screenFields" class="ve-screen" hidden>
+            <summary>Misure dello schermo (opzionali)</summary>
+            <div class="ve-fields">
+              <label>Altezza dello schermo (m)<input data-id="screenHeight" type="number" step="any" min="0" max="100" placeholder="Stima automatica"></label>
+              <label>Bordo inferiore dal pavimento (m)<input data-id="screenBottom" type="number" step="any" min="0" max="100" placeholder="Stima automatica"></label>
+            </div><p class="ve-help">L’altezza dello schermo va dal bordo inferiore a quello superiore. Lascia vuota una misura per usare la stima automatica.</p>
+          </details>
           <div class="ve-actions"><button data-do="placeStage">Segna il centro</button><button data-do="sizeStage">Applica dimensioni</button></div>
-          <p class="ve-help">La larghezza corre da sinistra a destra sulla pianta.</p></section>
-        <section data-panel="pit" hidden><h3>Parterre in piedi</h3><p class="ve-help">Segna due angoli opposti per definire la zona esplorabile.</p>
+          </section>
+        <section data-panel="pit" hidden><h3>Parterre in piedi</h3><p class="ve-help">Scegli «Disegna area» e segna due angoli opposti del rettangolo dove sta il pubblico. Per un concerto tutto in piedi basta quest’area.</p>
           <div class="ve-actions"><button data-do="drawPit">Disegna area</button><button data-do="removePit">Rimuovi area</button></div></section>
       </div></div><div class="ve-bottom"><p data-id="status" role="status" class="ve-help"></p><button class="ve-save" data-do="save">Applica alla sala</button></div></div>`;
     document.body.append(dialog);
     const $ = (id) => dialog.querySelector(`[data-id="${id}"]`);
+    $("samples").href = window.palcoPlanPackUrl || "Piante-Palco.zip";
     const svg = $("svg"), ns = "http://www.w3.org/2000/svg";
     let tab = "plan", mode = "", first = null, selected = 0, calibrated = true, busy = false;
     let cursor = { x: draft.width / 2, y: draft.depth / 2 }, keyboardActive = false;
-    const status = (text) => {
+    let reference = null, waitingForFile = upload;
+    const status = (text, error = false) => {
       $("status").textContent = text;
+      $("status").classList.toggle("ve-error", error);
     };
     const number = (id) => {
       const field = $(id);
       if (!field.checkValidity()) {
         field.reportValidity();
-        throw new Error("Controlla i valori indicati.");
+        const label = field.closest("label").textContent.trim();
+        const range = field.getAttribute("min") + " e " + field.getAttribute("max");
+        throw new Error(
+          `Per «${label}» inserisci ${
+            field.getAttribute("step") === "1" ? "un intero" : "un valore"
+          } tra ${range}.`,
+        );
       }
       return field.valueAsNumber;
     };
@@ -167,7 +211,7 @@
       try {
         fn();
       } catch (error) {
-        status(error.message);
+        status(error.message, true);
       }
     };
     const title = () => draft.kind === "cinema" ? "Schermo" : "Palco";
@@ -185,6 +229,8 @@
       for (const [id, key] of [["sw", "width"], ["sd", "depth"], ["sh", "height"]]) {
         $(id).value = Number(stage[key].toFixed(3));
       }
+      for (const key of ["screenHeight", "screenBottom"]) $(key).value = stage[key] ?? "";
+      $("screenFields").open = stage.screenHeight != null || stage.screenBottom != null;
     }
     function updateRowFields() {
       const row = draft.rows[selected];
@@ -292,18 +338,57 @@
       }
       const instructions = {
         calibrate: first
-          ? "Segna il secondo punto della distanza nota."
-          : "Segna il primo punto della distanza nota.",
+          ? "2 di 2 · Segna l’altro estremo della lunghezza nota."
+          : "1 di 2 · Segna il primo estremo della lunghezza nota.",
         rowDraw: first ? "Segna l’ultimo posto della fila." : "Segna il primo posto della nuova fila.",
         placeStage: "Seleziona il centro del palco o dello schermo.",
         drawPit: first ? "Segna l’angolo opposto del parterre." : "Segna il primo angolo del parterre.",
       };
-      $("instruction").textContent = instructions[mode] ||
-        "Seleziona uno strumento per modificare la pianta.";
+      const needsAudience = !draft.rows.length && !draft.pit;
+      const steps = [];
+      let guidance;
+      if (mode) {
+        guidance = instructions[mode];
+        steps.push("cancelDraw");
+      } else if (!calibrated) {
+        guidance = "1 di 3 · Imposta la scala con una misura reale della pianta.";
+        if (tab !== "plan") steps.push("plan");
+      } else if (!draft.stage) {
+        guidance = "2 di 3 · Inserisci le dimensioni e posiziona " +
+          (draft.kind === "cinema" ? "lo schermo." : "il palco.");
+        if (tab !== "stage") steps.push("stage");
+      } else if (needsAudience) {
+        guidance = "3 di 3 · Scegli i posti a sedere, il parterre in piedi o entrambi.";
+        if (tab !== "rows") steps.push("rows");
+        if (tab !== "pit") steps.push("pit");
+      } else {
+        const seats = draft.rows.reduce((sum, row) => sum + row.count, 0);
+        const audience = [
+          seats && `${seats} ${seats === 1 ? "posto" : "posti"}`,
+          draft.pit && "parterre",
+        ].filter(Boolean);
+        guidance = `${title()} e ${
+          audience.join(" + ")
+        } in pianta. Scegli «Applica alla sala» per aprire l’anteprima.`;
+      }
+      $("instruction").textContent = guidance;
+      $("next").hidden = !steps.length;
+      for (const button of $("next").querySelectorAll("button")) {
+        button.hidden = !steps.includes(button.dataset.go || button.dataset.do);
+      }
+      dialog.querySelector('[data-go="stage"]').textContent = draft.kind === "cinema"
+        ? "Configura schermo"
+        : "Configura palco";
       $("scale").textContent = calibrated
-        ? `Dimensioni della pianta: ${fmt(draft.width)} × ${fmt(draft.depth)} m.`
+        ? `${reference === null ? "" : `Riferimento di ${fmt(reference)} m. `}Pianta di ${
+          fmt(draft.width)
+        } × ${fmt(draft.depth)} m.`
         : "Indica una distanza nota per impostare la scala.";
       $("stageTitle").textContent = title();
+      $("screenFields").hidden = draft.kind !== "cinema";
+      $("stageHelp").textContent = draft.kind === "cinema"
+        ? "La larghezza è quella dello schermo. Profondità e altezza pedana descrivono il supporto sotto lo schermo."
+        : "Larghezza e profondità si misurano sulla pianta. L’altezza pedana si misura dal pavimento al piano del palco.";
       dialog.querySelector('[data-tab="stage"]').textContent = title();
       action("removePit", !draft.pit);
       action("sizeStage", !draft.stage);
@@ -321,14 +406,37 @@
       render();
     }
     function start(next) {
-      if (!calibrated && next !== "calibrate") throw new Error("Imposta prima la scala della pianta.");
+      if (!calibrated && next !== "calibrate") {
+        changeTab("plan");
+        $("distance").focus();
+        throw new Error("Imposta prima la scala della pianta con una distanza in metri.");
+      }
       mode = next;
       first = null;
       status("");
       render();
+      svg.focus({ preventScroll: true });
+      svg.scrollIntoView?.({ block: "nearest" });
+    }
+    function readScreenMeasures(rect) {
+      if (draft.kind !== "cinema") return rect;
+      for (const key of ["screenHeight", "screenBottom"]) {
+        const field = $(key);
+        if (field.value === "" && !field.validity?.badInput) {
+          delete rect[key];
+        } else {
+          if (!field.checkValidity()) {
+            changeTab("stage");
+            $("screenFields").open = true;
+          }
+          rect[key] = number(key);
+        }
+      }
+      return rect;
     }
     function setStage(point) {
       const rect = {
+        ...draft.stage,
         x: point.x,
         y: point.y,
         width: number("sw"),
@@ -338,11 +446,11 @@
       if (!boxFits(rect, draft.width, draft.depth)) {
         throw new Error("Il palco esce dalla pianta. Sposta il centro o riduci le dimensioni.");
       }
-      draft.stage = rect;
+      draft.stage = readScreenMeasures(rect);
     }
     function point(p) {
-      if (!inside(p, draft.width, draft.depth)) return;
       if (!mode) return;
+      if (!inside(p, draft.width, draft.depth)) throw new Error("Segna il punto dentro la pianta.");
       if (mode === "placeStage") setStage(p);
       else if (!first) {
         first = p;
@@ -354,7 +462,7 @@
           throw new Error("Segna due punti distinti.");
         }
         if (mode === "calibrate") {
-          const factor = number("distance") / dist;
+          const length = number("distance"), factor = length / dist;
           if (
             Math.min(draft.width, draft.depth) * factor < .5 ||
             Math.max(draft.width, draft.depth) * factor > 10000
@@ -362,6 +470,7 @@
           rescale(draft, factor);
           cursor = { x: draft.width / 2, y: draft.depth / 2 };
           calibrated = true;
+          reference = length;
           writeStageSize();
         } else if (mode === "rowDraw") {
           if (draft.rows.length >= 500) throw new Error("Hai raggiunto il limite di 500 file.");
@@ -427,6 +536,10 @@
     }
     const actions = {
       close,
+      cancelDraw: () => {
+        changeTab(tab);
+        status("Tracciamento annullato. Puoi segnare i punti da capo.");
+      },
       calibrate: () => {
         number("distance");
         start("calibrate");
@@ -477,12 +590,15 @@
         status("Parterre rimosso.");
       },
       save: () => {
+        if (waitingForFile) throw new Error("Scegli una pianta o un progetto Palco.");
         if (busy) throw new Error("Attendi il caricamento della pianta.");
         if (!calibrated) {
           changeTab("plan");
           throw new Error("Imposta la scala prima di applicare la sala.");
         }
-        if (mode) throw new Error("Completa il disegno sulla pianta o cambia strumento per annullarlo.");
+        if (mode) {
+          throw new Error("Completa il disegno o scegli «Annulla tracciamento» sotto la pianta.");
+        }
         if (!draft.stage) {
           changeTab("stage");
           throw new Error("Posiziona il palco o lo schermo.");
@@ -498,6 +614,7 @@
           throw new Error("Inserisci il nome della sala.");
         }
         draft.name = name;
+        draft.stage = readScreenMeasures({ ...draft.stage });
         onSave(draft);
         close();
       },
@@ -505,7 +622,13 @@
     dialog.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (!button) return;
-      if (button.dataset.tab) {
+      if (button.dataset.go) {
+        const next = button.dataset.go;
+        status("");
+        changeTab(next);
+        if (next === "pit") valid(() => start("drawPit"));
+        else ({ plan: $("distance"), stage: $("sw"), rows: $("count") })[next].focus();
+      } else if (button.dataset.tab) {
         status("");
         changeTab(button.dataset.tab);
       } else if (button.dataset.do) valid(actions[button.dataset.do]);
@@ -521,35 +644,74 @@
       draft.kind = $("kind").value;
       render();
     });
+    function showFile(next, description, inMeters) {
+      draft = next;
+      calibrated = inMeters;
+      reference = null;
+      selected = 0;
+      keyboardActive = false;
+      cursor = { x: draft.width / 2, y: draft.depth / 2 };
+      waitingForFile = false;
+      dialog.classList.remove("ve-awaiting");
+      $("settings").hidden = false;
+      $("source").textContent = description;
+      $("source").hidden = false;
+      $("name").value = draft.name;
+      $("kind").value = draft.kind;
+      $("distance").value = "";
+      rowsMenu();
+      writeStageSize();
+      changeTab("plan");
+    }
     $("file").addEventListener("change", async () => {
-      const file = $("file").files[0];
-      if (!file) return;
-      const input = $("file");
+      const input = $("file"), file = input.files[0];
+      if (!file || busy) return;
       try {
         const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-        if (
-          (!isPdf && !["image/png", "image/jpeg", "image/webp"].includes(file.type)) ||
-          file.size > 16 * 1024 * 1024
-        ) {
-          throw new Error("Scegli un PDF, PNG, JPG o WebP fino a 16 MB.");
+        const isJson = file.type === "application/json" || /\.json$/i.test(file.name);
+        const isImage = ["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+          /\.(png|jpe?g|webp)$/i.test(file.name);
+        if (/zip/i.test(file.type) || /\.zip$/i.test(file.name)) {
+          throw new Error("Estrai i file dallo ZIP, poi scegli la pianta o il progetto Palco in JSON.");
+        }
+        if (!isPdf && !isJson && !isImage) {
+          throw new Error(
+            "Formato non supportato. Scegli un PDF, PNG, JPG, WebP o un progetto Palco in JSON. Dal CAD puoi esportare la pianta in PDF.",
+          );
+        }
+        if (file.size > (isJson ? 15_000_000 : 16 * 1024 * 1024)) {
+          throw new Error(
+            isJson
+              ? "Il progetto supera 15 MB. Scegli un JSON più piccolo."
+              : "La pianta supera 16 MB. Esporta la sola pagina della sala o riduci l’immagine.",
+          );
         }
         busy = true;
         input.disabled = true;
         action("save", true);
-        status("Caricamento della pianta…");
+        if (isJson) {
+          status("Lettura del progetto Palco…");
+          const venue = PalcoModel.parseProject(await file.text());
+          if (!dialog.isConnected) return;
+          showFile(venue, `${file.name} · Progetto Palco`, true);
+          status("Progetto Palco pronto. Scegli «Applica alla sala» per esplorarlo.");
+          return;
+        }
+        status(isPdf ? "Lettura della prima pagina del PDF…" : "Lettura della pianta…");
         if (isPdf && typeof window.renderPlanPdf !== "function") {
-          throw new Error("Lettore PDF non disponibile. Carica una PNG o una JPG.");
+          throw new Error("Lettore PDF non disponibile. Esporta la pagina come PNG o JPG.");
         }
         const image = new Image();
         const url = isPdf ? await window.renderPlanPdf(file) : URL.createObjectURL(file);
         try {
           image.src = url;
           await image.decode();
+        } catch {
+          throw new Error("Immagine illeggibile. Esporta di nuovo la pianta in PNG o JPG.");
         } finally {
           if (!isPdf) URL.revokeObjectURL(url);
         }
         if (!dialog.isConnected) return;
-        if (!image.naturalWidth || !image.naturalHeight) throw new Error("Immagine non leggibile.");
         const scale = Math.min(1, 1500 / Math.max(image.naturalWidth, image.naturalHeight));
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -558,26 +720,30 @@
         g.fillStyle = "#fff";
         g.fillRect(0, 0, canvas.width, canvas.height);
         g.drawImage(image, 0, 0, canvas.width, canvas.height);
-        draft.planImage = canvas.toDataURL("image/jpeg", .83);
-        draft.width = 30;
-        draft.depth = 30 * canvas.height / canvas.width;
-        draft.rows = [];
-        draft.stage = null;
-        draft.pit = null;
-        selected = 0;
-        calibrated = false;
-        cursor = { x: draft.width / 2, y: draft.depth / 2 };
-        rowsMenu();
-        writeStageSize();
-        changeTab("plan");
+        const enteredName = $("name").value.trim();
+        const fileName = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 100);
+        showFile(
+          {
+            name: enteredName && enteredName !== draft.name ? enteredName : fileName || "Nuova sala",
+            kind: draft.kind,
+            width: 30,
+            depth: 30 * canvas.height / canvas.width,
+            rows: [],
+            stage: null,
+            pit: null,
+            planImage: canvas.toDataURL("image/jpeg", .83),
+          },
+          file.name + (isPdf ? " · Pagina 1" : ""),
+          false,
+        );
         status("Nuova pianta pronta. Inserisci una distanza nota e segna i due punti.");
       } catch (error) {
-        status(error.message || "Impossibile leggere l’immagine.");
+        status(error.message || "Impossibile aprire il file. Scegli un’altra copia.", true);
       } finally {
         busy = false;
         input.disabled = false;
         input.value = "";
-        action("save", false);
+        action("save", waitingForFile);
       }
     });
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -586,8 +752,13 @@
     rowsMenu();
     writeStageSize();
     changeTab("plan");
-    status("Le modifiche vengono applicate alla conferma.");
+    $("settings").hidden = waitingForFile;
+    action("save", waitingForFile);
+    status(
+      upload ? "Scegli il file da aprire." : "Le modifiche vengono salvate con «Applica alla sala».",
+    );
     dialog.showModal();
+    if (upload) $("file").focus();
   }
   if (typeof window !== "undefined") window.openVenueEditor = openVenueEditor;
   if (typeof module !== "undefined" && module.exports) {

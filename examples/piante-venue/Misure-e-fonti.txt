@@ -1,0 +1,27 @@
+PIANTE DI SALE PER SPETTACOLI · MISURE DI CALIBRAZIONE
+
+01 · THE BEATS — HONG KONG · CONCERTO CON POSTI NUMERATI
+Larghezza del rettangolo PALCO nello schema: 7,20 m. Seleziona il centro dei due lati verticali del palco. Il conteggio delle otto file deriva dai dati pubblici (120 posti). Dimensioni del palco e passo delle sedute sono ipotesi del disegno.
+Dati: «HK Venue Seats (hkperf-venue-seats), by Dennis Wu, CC BY 4.0». Seat facts compiled from the seating plan published by the Leisure and Cultural Services Department, HKSAR Government. La pianta è una rielaborazione originale. https://code.denniswu.org/hkperf-venue-seats/ · https://creativecommons.org/licenses/by/4.0/
+
+02 · THE OPERA HOUSE — TORONTO · CONCERTO IN PIEDI
+A–B: 13,716 m tra i due bersagli in basso. Larghezza della sala, boccascena e misure verticali provengono dalla scheda storica. Palco centrato e rettangolo del parterre sono ipotesi per la prova.
+The Opera House, Venue Specs, luglio 2024, p. 10. https://theoperahousetoronto.com/wp-content/uploads/2024/08/Opera-House-Venue-Specs-July-2024.pdf#page=10
+
+03 · TEATRO OLIMPICO — VICENZA · TEATRO
+A–B: 24 m lungo il fronte palco. Il Comune indica palco 24 × 5,80 m e pedana alta 0,96 m. La cavea è semiellittica. Le sedute sono schematiche. L’allegato 4 della scheda del Comune contiene la pianta originale dei posti (p. 8).
+Comune di Vicenza: https://www.museicivicivicenza.it/download/TO_02%20Scheda%20Tecnica%20e%20Mappe.pdf#page=8
+Teatro Olimpico, architettura: https://www.teatroolimpico.vicenza.it/it/teatro/architettura.php
+P. Sanvito e S. Weinzierl, L’acustica del Teatro Olimpico di Vicenza, p. 474 (misure della cavea): https://sbn.regione.veneto.it/sebina/repository/catalogazione/immagini/35%29%20-%20L%27acustica%20del%20Teatro%20Olimpico%20di%20Vicenza%20di%20Paolo%20Sanvito%20e%20Stefan%20Weinzierl.pdf#page=12
+
+04 · COURTHOUSE HOTEL SOHO — LONDRA · CINEMA
+A–B: 5,20 m tra i centri dei due bersagli alle estremità del telo. Il gestore riporta uno schermo di 5,20 × 2,40 m, una sala di 7,40 × 11,90 m e 100 posti. Disposizione delle file e corridoio sono illustrativi.
+Scheda tecnica del gestore: https://www.courthouse-hotel.com/wp-content/uploads/2022/05/2022_Cinema_Factsheet-1.pdf
+
+05 · NORWOOD CONCERT HALL — NORWOOD, AUSTRALIA · CONCERTO CON PISTA
+A–B: 22,70 m tra le pareti laterali della platea. La platea misura 22,70 × 20,20 m, il palco 16,20 × 14,40 m e la pista 10 × 6 m. La posizione relativa delle aree è schematica.
+City of Norwood Payneham & St Peters, Technical Specifications: https://www.norwoodconcerthall.com.au/venue/technical_specifications
+
+06 · HAMILTON FIELD THEATER — NOVATO, CALIFORNIA · CINEMA STORICO
+A–B: 14,1224 m fra le estremità del fronte palco (46 ft 4 in). Il disegno presenta la configurazione del 1971 con undici file in tre blocchi descritta dalla fonte. Le posizioni delle singole sedute sono schematiche. La tavola storica originale del piano terra è consultabile a pagina 13 del PDF.
+National Park Service, Historic American Buildings Survey, HABS CA-2398-AC, pp. 6, 8, 13 (pagine PDF): https://tile.loc.gov/storage-services/master/pnp/habshaer/ca/ca2600/ca2669/data/ca2669data.pdf
