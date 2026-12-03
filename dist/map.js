@@ -2,6 +2,9 @@
   "use strict";
 
   const NS = "http://www.w3.org/2000/svg";
+  // Chromium rounds SVG hit tests in local user units. Keep sub-metre seats many units apart.
+  const UNITS_PER_METRE = 100;
+  const units = (metres) => metres * UNITS_PER_METRE;
   const mapIds = new WeakMap();
   let nextId = 0;
 
@@ -15,10 +18,10 @@
 
   function box(object) {
     return {
-      x: object.x - object.width / 2,
-      y: object.y - object.depth / 2,
-      width: object.width,
-      height: object.depth,
+      x: units(object.x - object.width / 2),
+      y: units(object.y - object.depth / 2),
+      width: units(object.width),
+      height: units(object.depth),
     };
   }
 
@@ -30,15 +33,17 @@
       : null;
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
     const venueName = model.name || "Sala";
-    const glyph = Math.min(model.width, model.depth) / 36;
+    const mapWidth = units(model.width);
+    const mapHeight = units(model.depth);
+    const glyph = Math.min(mapWidth, mapHeight) / 36;
     const gutter = 2.2 * glyph;
-    const gridSize = Math.max(1, Math.round(model.width / 20));
+    const gridSize = units(Math.max(1, Math.round(model.width / 20)));
     const rowYs = [...new Set(model.rows.map((row) => (row.a.y + row.b.y) / 2))].sort((a, b) => a - b);
     const rowSteps = rowYs.slice(1).map((y, i) => y - rowYs[i]).filter((gap) => gap > .25).sort((a, b) =>
       a - b
     );
     const typicalRowGap = rowSteps.length
-      ? rowSteps[Math.floor((rowSteps.length - 1) / 2)]
+      ? units(rowSteps[Math.floor((rowSteps.length - 1) / 2)])
       : glyph * 1.65;
     const targets = new Map();
     const rowTargets = [];
@@ -47,7 +52,7 @@
     svg.replaceChildren();
     svg.setAttribute(
       "viewBox",
-      [-gutter, -gutter / 2, model.width + gutter * 2, model.depth + gutter].join(" "),
+      [-gutter, -gutter / 2, mapWidth + gutter * 2, mapHeight + gutter].join(" "),
     );
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
     svg.setAttribute("role", "group");
@@ -112,8 +117,8 @@
       add(svg, "image", {
         x: 0,
         y: 0,
-        width: model.width,
-        height: model.depth,
+        width: mapWidth,
+        height: mapHeight,
         href: model.planImage,
         preserveAspectRatio: "none",
         opacity: .28,
@@ -123,14 +128,14 @@
     add(svg, "rect", {
       x: -gutter,
       y: -gutter / 2,
-      width: model.width + 2 * gutter,
-      height: model.depth + gutter,
+      width: mapWidth + 2 * gutter,
+      height: mapHeight + gutter,
       fill: "url(#" + id + "-grid)",
       "pointer-events": "none",
     });
 
     const stage = box(model.stage);
-    const band = Math.max(.02, Math.min(glyph * .30, stage.height * .12));
+    const band = Math.max(units(.02), Math.min(glyph * .30, stage.height * .12));
     add(svg, "rect", {
       ...stage,
       rx: glyph * .42,
@@ -149,9 +154,9 @@
     const stageLabelSize = Math.min(glyph * .80, stage.width * .13);
     const stageLabelY = stage.height < stageLabelSize * 1.7
       ? stage.y + stage.height + stageLabelSize
-      : model.stage.y;
+      : units(model.stage.y);
     add(svg, "text", {
-      x: model.stage.x,
+      x: units(model.stage.x),
       y: stageLabelY,
       "dominant-baseline": "middle",
       "text-anchor": "middle",
@@ -183,7 +188,7 @@
         class: "vm-pit-border",
       });
       add(pit, "text", {
-        x: model.pit.x,
+        x: units(model.pit.x),
         y: area.y + Math.min(area.height * .50, glyph * .73),
         "dominant-baseline": "central",
         "text-anchor": "middle",
@@ -194,8 +199,8 @@
       }, "PARTERRE");
       function choose(x, y) {
         onSelect({
-          x: clamp(x, area.x, area.x + area.width),
-          y: clamp(y, area.y, area.y + area.height),
+          x: clamp(x, area.x, area.x + area.width) / UNITS_PER_METRE,
+          y: clamp(y, area.y, area.y + area.height) / UNITS_PER_METRE,
           standing: true,
           elevation: 0,
           rowLabel: null,
@@ -204,7 +209,7 @@
       }
       pit.addEventListener("click", (event) => {
         const transform = svg.getScreenCTM();
-        if (!transform || !event.detail) return choose(model.pit.x, model.pit.y);
+        if (!transform || !event.detail) return choose(units(model.pit.x), units(model.pit.y));
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
         choose(point.x, point.y);
       });
@@ -214,11 +219,11 @@
         if (!delta && event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         const pos = selection?.standing ? selection : model.pit;
-        choose(pos.x + (delta?.[0] || 0) * .5, pos.y + (delta?.[1] || 0) * .5);
+        choose(units(pos.x + (delta?.[0] || 0) * .5), units(pos.y + (delta?.[1] || 0) * .5));
       });
       if (selection?.standing) {
         const marker = add(pit, "g", {
-          transform: "translate(" + selection.x + " " + selection.y + ")",
+          transform: "translate(" + units(selection.x) + " " + units(selection.y) + ")",
           "pointer-events": "none",
         });
         add(marker, "circle", {
@@ -239,8 +244,8 @@
       const dy = row.b.y - row.a.y;
       const length = Math.hypot(dx, dy);
       const ux = length ? dx / length : 1, uy = length ? dy / length : 0;
-      const pitch = count > 1 ? length / (count - 1) : glyph * 1.35;
-      const width = Math.max(.025, Math.min(pitch * .78, typicalRowGap * .89, glyph * 1.27));
+      const pitch = count > 1 ? units(length / (count - 1)) : glyph * 1.35;
+      const width = Math.max(units(.025), Math.min(pitch * .78, typicalRowGap * .89, glyph * 1.27));
       const height = width * .84;
       const group = add(svg, "g", { "aria-label": "Fila " + row.label, role: "group" });
       const positions = [];
@@ -248,8 +253,8 @@
       for (const end of [-1, 1]) {
         const anchor = end < 0 ? row.a : row.b, offset = (pitch * .5 + glyph * .44) * end;
         add(group, "text", {
-          x: anchor.x + ux * offset,
-          y: anchor.y + uy * offset,
+          x: units(anchor.x) + ux * offset,
+          y: units(anchor.y) + uy * offset,
           "dominant-baseline": "central",
           "text-anchor": "middle",
           fill: "#a29cab",
@@ -282,7 +287,7 @@
           "data-key": key,
           "aria-label": "Fila " + row.label + ", posto " + number,
           "aria-pressed": String(picked),
-          transform: "translate(" + x + " " + y + ") rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI) +
+          transform: "translate(" + units(x) + " " + units(y) + ") rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI) +
             ")",
         });
         targets.set(key, g);
