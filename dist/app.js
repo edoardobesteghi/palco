@@ -24,6 +24,68 @@
   let kind = "concert", model = models[kind], selected = initial(model);
   const selectedByKind = {};
   const map = byId("map"), scene = byId("scene"), panel = byId("view-panel");
+  const radians = Math.PI / 180;
+  let look = { yaw: 0, pitch: 0 }, viewFrame = null, drag = null;
+  function drawScene(animate = false) {
+    drawVenueView(scene, model, selected, { animate, look });
+  }
+  function scheduleView() {
+    if (viewFrame !== null) return;
+    viewFrame = requestAnimationFrame(() => {
+      viewFrame = null;
+      drawScene();
+    });
+  }
+  function setLook(yaw, pitch) {
+    yaw = Math.max(-85 * radians, Math.min(85 * radians, yaw));
+    pitch = Math.max(-50 * radians, Math.min(50 * radians, pitch));
+    if (look.yaw === yaw && look.pitch === pitch) return;
+    look = { yaw, pitch };
+    scheduleView();
+  }
+  const directions = {
+    ArrowLeft: ["look-left", -1, 0],
+    ArrowRight: ["look-right", 1, 0],
+    ArrowUp: ["look-up", 0, 1],
+    ArrowDown: ["look-down", 0, -1],
+  };
+  function turn([, x, y]) {
+    setLook(look.yaw + x * 10 * radians, look.pitch + y * 10 * radians);
+  }
+  for (const direction of Object.values(directions)) {
+    byId(direction[0]).addEventListener("click", () => turn(direction));
+  }
+  byId("look-reset").addEventListener("click", () => setLook(0, 0));
+  scene.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Home") setLook(0, 0);
+    else if (Object.hasOwn(directions, event.key)) turn(directions[event.key]);
+    else return;
+    event.preventDefault();
+  });
+  function endDrag(pointerId) {
+    if (!drag || drag.id !== pointerId) return;
+    drag = null;
+    scene.classList.remove("is-dragging");
+    if (scene.hasPointerCapture(pointerId)) scene.releasePointerCapture(pointerId);
+  }
+  scene.addEventListener("pointerdown", (event) => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    scene.focus({ preventScroll: true });
+    scene.setPointerCapture(event.pointerId);
+    scene.classList.add("is-dragging");
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  scene.addEventListener("pointermove", (event) => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const scale = 1 / Math.max(1, scene.clientHeight);
+    setLook(look.yaw + (drag.x - event.clientX) * scale, look.pitch + (event.clientY - drag.y) * scale);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    scene.addEventListener(type, (event) => endDrag(event.pointerId));
+  }
   map.addEventListener("click", (event) => {
     if (!event.detail || !event.target.closest(".vm-seat, .vm-pit")) return;
     if (window.matchMedia("(max-width: 680px)").matches) {
@@ -57,8 +119,12 @@
     ];
   }
   function repaint(animate = false) {
+    if (drag) endDrag(drag.id);
+    if (viewFrame !== null) cancelAnimationFrame(viewFrame);
+    viewFrame = null;
+    look = { yaw: 0, pitch: 0 };
     drawVenueMap(map, model, selected, choose);
-    drawVenueView(scene, model, selected, { animate });
+    drawScene(animate);
     const label = selected.standing
       ? "Parterre"
       : ("Fila " + selected.rowLabel + " · Posto " + selected.number);
@@ -88,6 +154,10 @@
     byId("next").disabled = !next;
   }
   function choose(seat) {
+    if (
+      seat.x === selected.x && seat.y === selected.y && seat.standing === selected.standing &&
+      seat.number === selected.number && seat.rowLabel === selected.rowLabel
+    ) return;
     selected = seat;
     selectedByKind[kind] = seat;
     repaint(true);
@@ -164,7 +234,7 @@
     const active = !!document.fullscreenElement || panel.classList.contains("expanded");
     byId("full").setAttribute("aria-label", active ? "Esci da schermo intero" : "Schermo intero");
     byId("full").title = byId("full").getAttribute("aria-label");
-    requestAnimationFrame(() => drawVenueView(scene, model, selected));
+    scheduleView();
   }
   byId("full").addEventListener("click", async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -186,6 +256,6 @@
       fullState();
     }
   });
-  new ResizeObserver(() => drawVenueView(scene, model, selected)).observe(scene);
+  new ResizeObserver(scheduleView).observe(scene);
   repaint();
 })();

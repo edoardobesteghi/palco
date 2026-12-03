@@ -311,6 +311,59 @@ h1, h2, h3, p, dl, dd {
   height: 100%;
   width: 100%;
   display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.scene canvas.is-dragging {
+  cursor: grabbing;
+}
+.scene canvas:focus-visible {
+  outline-offset: -3px;
+}
+.look-controls, .look-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.look-controls {
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 3px 14px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.look-buttons button {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 18px;
+}
+.look-buttons button:hover {
+  background: #2c2c32;
+}
+.look-buttons #look-reset {
+  color: var(--lime);
+  font-size: 13px;
+  padding: 0 8px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .look-buttons button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .scene-overlay {
   position: absolute;

@@ -129,10 +129,44 @@
             </button>
           </div>
           <div class="scene">
-            <canvas id="scene" role="img" aria-label="Anteprima prospettica del palco"></canvas><div
+            <canvas
+              id="scene"
+              role="img"
+              tabindex="0"
+              aria-label="Anteprima prospettica del palco"
+              aria-describedby="look-help look-keys"
+              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+            ></canvas><div
               class="scene-overlay"
             >
               <span id="view-code" class="view-code">F08</span>
+            </div>
+          </div>
+          <div class="look-controls">
+            <span id="look-help">Trascina per guardarti intorno.</span>
+            <span id="look-keys" class="visually-hidden"
+            >Usa le frecce per ruotare la vista e Home per ricentrarla.</span>
+            <div class="look-buttons" role="group" aria-label="Direzione dello sguardo">
+              <button
+                id="look-left"
+                type="button"
+                aria-label="Guarda a sinistra"
+                title="Guarda a sinistra"
+              >
+                ←
+              </button>
+              <button id="look-right" type="button" aria-label="Guarda a destra" title="Guarda a destra">
+                →
+              </button>
+              <button id="look-up" type="button" aria-label="Guarda in alto" title="Guarda in alto">
+                ↑
+              </button>
+              <button id="look-down" type="button" aria-label="Guarda in basso" title="Guarda in basso">
+                ↓
+              </button>
+              <button id="look-reset" type="button" aria-label="Ricentra vista" title="Ricentra vista">
+                Ricentra
+              </button>
             </div>
           </div>
           <div class="seat-line" aria-live="polite">

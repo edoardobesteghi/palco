@@ -25,5 +25,9 @@ jobs:
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
-      - name: Upload dataset plans and reopen saved venues
+      - name: Install accessibility checks for the viewer
+        run: npm install --prefix "$RUNNER_TEMP/palco-review" --no-audit --no-fund --ignore-scripts axe-core@4.10.3
+      - name: Check plan imports, viewing controls and accessibility
+        env:
+          PALCO_AXE_PATH: ${{ runner.temp }}/palco-review/node_modules/axe-core/axe.min.js
         run: python tests/browser_dataset.py

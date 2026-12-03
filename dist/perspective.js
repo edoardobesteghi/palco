@@ -6,6 +6,8 @@
   const textures = new Map();
   const near = 0.18;
   const tau = Math.PI * 2;
+  const radians = Math.PI / 180;
+  const maxLookYaw = 85 * radians, maxLookPitch = 50 * radians, maxPitch = 85 * radians;
   const mix = (a, b, t) => a + (b - a) * t;
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
   const point = (x, y, z) => ({ x, y, z });
@@ -23,7 +25,7 @@
     };
   }
 
-  function cameraFor(model, seat) {
+  function cameraFor(model, seat, look) {
     const { stage } = model;
     const cinema = model.kind === 'cinema';
     const screen = screenGeometry(stage, cinema);
@@ -37,7 +39,18 @@
       ? (screen.bottom + screen.top) / 2
       : stage.height + Math.min(stage.width * 0.21, 3.8);
     const pitch = Math.atan2(targetHeight - eye, forward);
-    return { x: seat.x, y: seat.y, z: eye, yaw, pitch: cinema ? pitch : clamp(pitch, -0.5, 0.55) };
+    const basePitch = cinema ? pitch : clamp(pitch, -0.5, 0.55);
+    const headYaw = Number.isFinite(look?.yaw) ? clamp(look.yaw, -maxLookYaw, maxLookYaw) : 0;
+    const headPitch = Number.isFinite(look?.pitch)
+      ? clamp(look.pitch, -maxLookPitch, maxLookPitch)
+      : 0;
+    return {
+      x: seat.x,
+      y: seat.y,
+      z: eye,
+      yaw: yaw + headYaw,
+      pitch: clamp(basePitch + headPitch, -maxPitch, maxPitch),
+    };
   }
 
   function makeLens(camera, width, height) {
@@ -71,7 +84,16 @@
       }
       return output;
     }
-    return { focal, projectPoint, clipped };
+    function visibleDepth(p, radius) {
+      // Cull the bounding sphere before projecting the individual seat or person.
+      const v = transform(p), far = v.z + radius;
+      if (
+        far < near || Math.abs(v.x) > far * (width / 2) / focal + radius ||
+        Math.abs(v.y) > far * (height * .51) / focal + radius
+      ) return null;
+      return v.z;
+    }
+    return { focal, projectPoint, clipped, visibleDepth };
   }
 
   function projectedDrawing(ctx, lens) {
@@ -207,36 +229,57 @@
     }
   }
 
-  function drawRoom(model, camera, paint) {
+  function drawRoom(model, paint) {
     const { line, face } = paint;
-    const w = model.width,
-      d = model.depth,
-      ceiling = Math.max(7, model.stage.height + model.stage.width * .57 + 1);
-    const far = -Math.max(1.5, d * .06);
-    const horizontal = (
-      a,
-      b,
-      z,
-    ) => [point(-.3, a, z), point(w + .3, a, z), point(w + .3, b, z), point(-.3, b, z)];
-    face(horizontal(far, d + .5, 0), '#10101b');
-    for (const side of [-.3, w + .3]) {
+    const { width, depth, stage } = model;
+    const left = -0.3, right = width + 0.3;
+    const front = -Math.max(1.5, depth * 0.06), back = depth + 0.5;
+    const highestRow = model.rows.reduce((max, row) => Math.max(max, row.elevation), 0);
+    const screen = screenGeometry(stage, model.kind === 'cinema');
+    const ceiling = Math.max(
+      7,
+      highestRow + 3.2,
+      screen.top + 1,
+      stage.height + stage.width * 0.57 + 1,
+    );
+    const horizontal = (z) => [
+      point(left, front, z),
+      point(right, front, z),
+      point(right, back, z),
+      point(left, back, z),
+    ];
+    const endWall = (y) => [
+      point(left, y, 0),
+      point(right, y, 0),
+      point(right, y, ceiling),
+      point(left, y, ceiling),
+    ];
+    face(horizontal(0), '#10101b');
+    face(horizontal(ceiling), '#12111d');
+    face(endWall(front), '#151222');
+    face(endWall(back), '#191627');
+    const pitchX = Math.max(3.2, width / 30), pitchY = Math.max(2.8, depth / 40);
+    for (const side of [left, right]) {
       face([
-        point(side, far, 0),
-        point(side, d, 0),
-        point(side, d, ceiling),
-        point(side, far, ceiling),
+        point(side, front, 0),
+        point(side, back, 0),
+        point(side, back, ceiling),
+        point(side, front, ceiling),
       ], '#141221');
-      for (let yy = far + 1; yy < d; yy += 2.8) {
-        line(point(side, yy, 0), point(side, yy, ceiling), '#211c30', 1.2);
-        line(point(side, yy, ceiling * .48), point(side, yy, ceiling * .66), '#70506c', 1.3);
+      line(point(side, front, 0.16), point(side, back, 0.16), '#2c2636', 1.5);
+      for (let y = front + 1; y < back; y += pitchY) {
+        line(point(side, y, 0), point(side, y, ceiling), '#272232', 1.2);
+        line(point(side, y, ceiling * .48), point(side, y, ceiling * .66), '#70506c', 1.3);
       }
     }
-    for (let yy = far; yy < Math.min(camera.y, d); yy += 3.8) {
-      line(point(0, yy, ceiling), point(w, yy, ceiling), '#28213a', 1);
-      line(point(0, yy + .14, ceiling - .12), point(w, yy + .14, ceiling - .12), '#1a1725', 2);
+    for (let y = front; y < back; y += pitchY * 1.35) {
+      line(point(left, y, ceiling), point(right, y, ceiling), '#28213a', 1);
+      line(point(left, y + .14, ceiling - .12), point(right, y + .14, ceiling - .12), '#1a1725', 2);
+      line(point(left, y, 0), point(right, y, 0), '#20202b', 0.8);
     }
-    for (let xx = 1.3; xx < w; xx += 3.2) {
-      line(point(xx, far, ceiling), point(xx, d, ceiling), '#211d31', 1);
+    for (let x = left + 1.3; x < right; x += pitchX) {
+      line(point(x, front, ceiling), point(x, back, ceiling), '#252030', 1);
+      line(point(x, back, .15), point(x, back, ceiling), '#332b3e', 1.2);
     }
   }
 
@@ -449,14 +492,126 @@
     }
   }
 
-  function occupants(model, camera, lens, ctx) {
+  const backProfile = [
+    [-.215, .34],
+    [.215, .34],
+    [.235, .75],
+    [.222, .845],
+    [.178, .89],
+    [.09, .91],
+    [-.09, .91],
+    [-.178, .89],
+    [-.222, .845],
+    [-.235, .75],
+  ];
+
+  function drawChair(chair, camera, cinema, lens, paint) {
+    const { x, y, z, axes, depth } = chair;
+    const { ux, uy, nx, ny } = axes;
+    // Side is measured along the row. Positive back points away from the stage.
+    const vertex = (side, back, up) =>
+      point(x + side * ux + back * nx, y + side * uy + back * ny, z + up);
+    const rear = (camera.x - x) * nx + (camera.y - y) * ny >= .18;
+    const material = cinema ? '#462d41' : '#332838';
+    const onBack = (side, up) => vertex(side, .13 + .11 * up + (rear ? .035 : -.035), up);
+    const silhouette = backProfile.map(([side, up]) => onBack(side, up));
+    if (.46 * lens.focal / Math.max(near, depth) < 8) {
+      paint.face(silhouette, material);
+      return;
+    }
+    const cushion = [
+      vertex(-.215, -.24, .425),
+      vertex(.215, -.24, .425),
+      vertex(.215, .155, .45),
+      vertex(-.215, .155, .45),
+    ];
+    // The cushion is in front of the backrest when seen from the stage.
+    const drawCushion = () => paint.face(cushion, cinema ? '#614154' : '#49364c');
+    paint.face([
+      vertex(-.065, .03, .02),
+      vertex(.065, .03, .02),
+      vertex(.065, .03, .43),
+      vertex(-.065, .03, .43),
+    ], '#26242b');
+    if (rear) drawCushion();
+    paint.face(silhouette, material);
+    const edge = (camera.x - x) * ux + (camera.y - y) * uy >= 0 ? 1 : -1;
+    const outer = (side, up) => vertex(side, .13 + .11 * up + (rear ? -.035 : .035), up);
+    paint.face([
+      onBack(edge * .215, .34),
+      onBack(edge * .235, .75),
+      onBack(edge * .222, .845),
+      outer(edge * .222, .845),
+      outer(edge * .235, .75),
+      outer(edge * .215, .34),
+    ], cinema ? '#322433' : '#28202c');
+    paint.face([
+      onBack(-.222, .845),
+      onBack(-.178, .89),
+      onBack(-.09, .91),
+      onBack(.09, .91),
+      onBack(.178, .89),
+      onBack(.222, .845),
+      outer(.222, .845),
+      outer(.178, .89),
+      outer(.09, .91),
+      outer(-.09, .91),
+      outer(-.178, .89),
+      outer(-.222, .845),
+    ], cinema ? '#7a5768' : '#624a66');
+    if (!rear) drawCushion();
+  }
+
+  function drawPerson(ctx, lens, person) {
+    const { head, foot, headHeight, depth } = person;
+    const dx = foot.x - head.x, dy = foot.y - head.y;
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(-Math.atan2(dx, dy));
+    ctx.scale(lens.focal / depth, Math.hypot(dx, dy) / headHeight);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, .088, .112, .02, 0, tau);
+    ctx.fillStyle = '#11111b';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-.055, .084);
+    ctx.quadraticCurveTo(-.23, .12, -.23, .25);
+    ctx.lineTo(-.19, .76);
+    ctx.lineTo(-.145, headHeight);
+    ctx.lineTo(-.045, headHeight);
+    ctx.lineTo(0, .88);
+    ctx.lineTo(.055, headHeight);
+    ctx.lineTo(.15, headHeight);
+    ctx.lineTo(.19, .75);
+    ctx.lineTo(.225, .25);
+    ctx.quadraticCurveTo(.23, .13, .052, .086);
+    ctx.fill();
+    ctx.strokeStyle = '#5e496c';
+    ctx.lineWidth = .009;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, .089, .111, -.1, 3.54, 5.52);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function occupants(model, camera, lens, paint, ctx) {
     const entries = [];
     for (const row of model.rows) {
+      const dx = row.b.x - row.a.x, dy = row.b.y - row.a.y;
+      const length = Math.hypot(dx, dy);
+      const ux = length ? dx / length : 1, uy = length ? dy / length : 0;
+      const away = (row.a.x - model.stage.x) * (-uy) + (row.a.y - model.stage.y) * ux;
+      const sign = away < 0 ? -1 : 1;
+      const axes = { ux, uy, nx: -uy * sign, ny: ux * sign };
       for (let index = 0; index < row.count; index++) {
         const t = row.count === 1 ? .5 : index / (row.count - 1);
         const x = mix(row.a.x, row.b.x, t), y = mix(row.a.y, row.b.y, t);
-        const anchor = lens.projectPoint(point(x, y, row.elevation + .87));
-        if (anchor && anchor.depth > .62) entries.push({ anchor, person: false });
+        if (
+          Math.abs(x - camera.x) < .04 && Math.abs(y - camera.y) < .04 &&
+          Math.abs(row.elevation + 1.18 - camera.z) < .1
+        ) continue;
+        const depth = lens.visibleDepth(point(x, y, row.elevation + .46), .62);
+        if (depth !== null) entries.push({ x, y, z: row.elevation, axes, depth });
       }
     }
     // Silhouettes illustrate scale only; omit spectators close to the camera in the standing area.
@@ -466,57 +621,20 @@
       for (let i = 1; i <= maxPeople; i++) {
         const x = p.x + (((i * .61803398875) % 1) - .5) * p.width;
         const y = p.y + (((i * .7548776662) % 1) - .5) * p.depth;
-        const anchor = lens.projectPoint(point(x, y, 1.42 + .20 * ((i * .41421356) % 1)));
-        if (anchor && anchor.depth > 2.65) entries.push({ anchor, person: true });
+        const height = 1.42 + .20 * ((i * .41421356) % 1);
+        if (
+          lens.visibleDepth(point(x, y, height / 2), height / 2 + .24) === null ||
+          Math.hypot(x - camera.x, y - camera.y) < 2.65
+        ) continue;
+        const head = lens.projectPoint(point(x, y, height)),
+          foot = lens.projectPoint(point(x, y, 0));
+        if (head && foot) entries.push({ head, foot, headHeight: height, depth: head.depth });
       }
     }
-    entries.sort((a, b) => b.anchor.depth - a.anchor.depth);
-    const W = ctx.canvas.clientWidth, H = ctx.canvas.clientHeight;
+    entries.sort((a, b) => b.depth - a.depth);
     for (const item of entries) {
-      const { x, y, depth } = item.anchor;
-      const u = lens.focal / depth;
-      if (x + u * .36 < 0 || x - u * .36 > W || y > H + u * .22 || y + u * 1.6 < 0) continue;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(u, u);
-      if (item.person) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, .088, .112, .02, 0, tau);
-        ctx.fillStyle = '#11111b';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-.055, .084);
-        ctx.quadraticCurveTo(-.23, .12, -.25, .25);
-        ctx.lineTo(-.20, .81);
-        ctx.lineTo(.20, .81);
-        ctx.lineTo(.24, .25);
-        ctx.quadraticCurveTo(.23, .13, .052, .086);
-        ctx.fill();
-        ctx.strokeStyle = '#5e496c';
-        ctx.lineWidth = .009;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, .089, .111, -.1, 3.54, 5.52);
-        ctx.stroke();
-      } else {
-        const cinema = model.kind === 'cinema';
-        ctx.beginPath();
-        ctx.moveTo(-.23, .62);
-        ctx.lineTo(-.245, .085);
-        ctx.quadraticCurveTo(-.245, -.065, 0, -.061);
-        ctx.quadraticCurveTo(.24, -.065, .245, .085);
-        ctx.lineTo(.23, .62);
-        ctx.closePath();
-        const g = ctx.createLinearGradient(0, -.07, 0, .57);
-        g.addColorStop(0, cinema ? '#694456' : '#46354d');
-        g.addColorStop(.24, cinema ? '#42293b' : '#302334');
-        g.addColorStop(1, '#18131e');
-        ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = cinema ? '#92677a' : '#70526f';
-        ctx.lineWidth = .012;
-        ctx.stroke();
-      }
-      ctx.restore();
+      if (item.head) drawPerson(ctx, lens, item);
+      else drawChair(item, camera, model.kind === 'cinema', lens, paint);
     }
   }
 
@@ -537,9 +655,9 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
     const lens = makeLens(camera, width, height), paint = projectedDrawing(ctx, lens);
-    drawRoom(model, camera, paint);
+    drawRoom(model, paint);
     drawStage(model, paint, lens, ctx);
-    occupants(model, camera, lens, ctx);
+    occupants(model, camera, lens, paint, ctx);
     const vignette = ctx.createRadialGradient(
       width * .5,
       height * .46,
@@ -557,7 +675,7 @@
 
   function drawVenueView(canvas, model, seat, options = {}) {
     if (!seat || !model?.stage) return;
-    const destination = cameraFor(model, seat), previous = states.get(canvas);
+    const destination = cameraFor(model, seat, options.look), previous = states.get(canvas);
     if (previous?.frame) cancelAnimationFrame(previous.frame);
     const state = { camera: destination, frame: null };
     states.set(canvas, state);

@@ -5,7 +5,9 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from math import hypot, isclose
+import os
 from pathlib import Path
+import re
 from struct import unpack
 from threading import Thread
 
@@ -35,8 +37,10 @@ def serve_app():
 
 
 @contextmanager
-def demo_page(browser: Browser, url: str):
-    context = browser.new_context(viewport={"width": 1360, "height": 900}, reduced_motion="reduce")
+def demo_page(browser: Browser, url: str, touch=False):
+    viewport = {"width": 390, "height": 844} if touch else {"width": 1360, "height": 900}
+    context = browser.new_context(viewport=viewport, reduced_motion="reduce", has_touch=touch,
+                                  is_mobile=touch, device_scale_factor=1)
     try:
         page = context.new_page()
         errors = []
@@ -75,6 +79,148 @@ def check_render(page: Page):
       return colors.size;
     }""")
     assert colors >= 16, f"Only {colors} distinct visible colors in the view"
+
+
+def camera_frame(page: Page):
+    """Wait for input/resize painting and fingerprint only the perspective, excluding controls."""
+    return page.locator("#scene").evaluate("""async canvas => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // Repeated reads from the application's canvas can switch Chromium's rendering backend.
+      const sampler = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d', {willReadFrequently: true});
+      sampler.drawImage(canvas, 0, 0);
+      const pixels = sampler.getImageData(0, 0, canvas.width, canvas.height);
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', pixels.data));
+      return [canvas.width, canvas.height, Array.from(digest).join(',')];
+    }""")
+
+
+def selection(page: Page):
+    return page.locator("#seat-name, #distance, #angle, #posture").all_text_contents()
+
+
+def keyboard_look(page: Page):
+    scene = page.locator("#scene")
+    baseline, position = camera_frame(page), selection(page)
+    scene.press("ArrowRight")
+    yaw = camera_frame(page)
+    assert yaw != baseline, "Horizontal arrow did not turn the camera"
+    scene.press("Home")
+    assert camera_frame(page) == baseline, "Home did not restore the centered frame"
+    scene.press("ArrowUp")
+    assert camera_frame(page) not in (baseline, yaw), "Vertical arrow did not produce its own view"
+    assert selection(page) == position, "Looking around changed the seat or its metrics"
+    scene.press("Home")
+    assert camera_frame(page) == baseline
+
+
+def scene_center(page: Page):
+    scene = page.locator("#scene")
+    scene.scroll_into_view_if_needed()
+    box = scene.bounding_box()
+    assert box is not None
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def drag_view(page: Page, dx: int, dy: int):
+    x, y = scene_center(page)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y + dy, steps=4)
+    page.mouse.up()
+
+
+def test_head_look(page: Page):
+    initial, position = camera_frame(page), selection(page)
+    page.locator("#next").click()
+    neighbor = camera_frame(page)
+    page.locator("#previous").click()
+    assert camera_frame(page) == initial
+
+    drag_view(page, 75, 0)
+    horizontal = camera_frame(page)
+    assert horizontal != initial and selection(page) == position
+    page.locator("#look-reset").click()
+    assert camera_frame(page) == initial, "Reset did not restore the original canvas pixels"
+    drag_view(page, 0, 52)
+    vertical = camera_frame(page)
+    assert vertical not in (initial, horizontal) and selection(page) == position
+    size = page.viewport_size
+    assert size is not None
+    page.set_viewport_size({"width": 1024, "height": 768})
+    assert camera_frame(page)[:2] != initial[:2], "Resize did not change the canvas dimensions"
+    page.set_viewport_size(size)
+    assert camera_frame(page) == vertical, "Resize lost the viewing direction"
+    page.locator("#next").click()
+    assert camera_frame(page) == neighbor, "Changing seat carried over the prior viewing direction"
+    page.locator("#map .vm-pit").press("Enter")
+    expect(page.locator("#seat-name")).to_have_text("Parterre")
+    keyboard_look(page)
+    page.locator("#cinema").click()
+    expect(page.locator("#venue-name")).to_have_text("Cinema Iris")
+    keyboard_look(page)
+
+
+def test_touch_look(page: Page):
+    x, y = scene_center(page)
+    initial, position = camera_frame(page), selection(page)
+    initial_scroll = page.evaluate("window.scrollY")
+    cdp = page.context.new_cdp_session(page)
+    try:
+        for kind, dx, dy in (("touchStart", 0, 0), ("touchMove", 18, -16), ("touchMove", 55, -47)):
+            cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x + dx, "y": y + dy, "id": 1}]})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    finally:
+        cdp.detach()
+    assert camera_frame(page) != initial, "A native touch drag did not turn the camera"
+    assert selection(page) == position
+    assert abs(page.evaluate("window.scrollY") - initial_scroll) <= 1, "The canvas swipe scrolled the page"
+    page.locator("#look-reset").tap()
+    assert camera_frame(page) == initial
+
+
+def test_pov_accessibility(page: Page):
+    panel = page.locator("#view-panel")
+    axe_path = os.environ.get("PALCO_AXE_PATH")
+    if axe_path:
+        page.add_script_tag(path=axe_path)
+    for width in (375, 768, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        panel.scroll_into_view_if_needed()
+        controls = panel.get_by_role("button")
+        for control in controls.all():
+            expect(control).to_have_accessible_name(re.compile(r"\S"))
+        for name in ("Guarda a sinistra", "Guarda a destra", "Guarda in alto", "Guarda in basso", "Ricentra vista"):
+            expect(panel.get_by_role("button", name=name, exact=True)).to_be_visible()
+        layout = panel.evaluate("""panel => {
+          const viewport = document.documentElement;
+          const bounds = panel.getBoundingClientRect();
+          const buttons = Array.from(panel.querySelectorAll('button'), button => {
+            const r = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return {id: button.id, width: r.width, height: r.height, focusable: button.tabIndex >= 0,
+                    inside: r.left >= Math.max(0, bounds.left) - 1 &&
+                            r.right <= Math.min(viewport.clientWidth, bounds.right) + 1,
+                    reachable: button.contains(hit)};
+          });
+          return {documentOverflow: viewport.scrollWidth - viewport.clientWidth,
+                  panelOverflow: panel.scrollWidth - panel.clientWidth, buttons};
+        }""")
+        bad = [b for b in layout["buttons"] if not (b["inside"] and b["focusable"] and b["reachable"]
+                                                     and min(b["width"], b["height"]) >= 24)]
+        print(f"[POV {width}px] Overflow document/panel: {layout['documentOverflow']}/{layout['panelOverflow']}px; "
+              f"buttons: {len(layout['buttons'])}; unusable: {bad}", flush=True)
+        assert max(layout["documentOverflow"], layout["panelOverflow"]) <= 1 and not bad
+        if axe_path:
+            result = panel.evaluate("""async panel => {
+              const audit = await axe.run(panel, {runOnly: {type: 'tag',
+                values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}});
+              return {version: audit.testEngine.version, passes: audit.passes.length,
+                      incomplete: audit.incomplete.map(r => r.id),
+                      violations: audit.violations.map(r => ({rule: r.id, impact: r.impact,
+                        nodes: r.nodes.map(n => ({target: n.target, reason: n.failureSummary}))}))};
+            }""")
+            print(f"[axe #view-panel {width}px] {json.dumps(result, ensure_ascii=False)}", flush=True)
+            assert not result["violations"], f"axe found violations within #view-panel at {width}px"
 
 
 def click_seat(page: Page, row: str, number: int):
@@ -256,6 +402,14 @@ def main():
                 print(f"[JSON] {path.relative_to(ROOT)}", flush=True)
                 with demo_page(browser, url) as page:
                     test_project(page, path, venue)
+                    keyboard_look(page)
+            print("[Camera] Desktop mouse, keyboard, resize, seat change and touch gestures", flush=True)
+            with demo_page(browser, url) as page:
+                test_head_look(page)
+            with demo_page(browser, url, touch=True) as page:
+                test_touch_look(page)
+            with demo_page(browser, url) as page:
+                test_pov_accessibility(page)
         finally:
             browser.close()
     print(f"Verified {len(images)} PNG, {len(references)} source scales and {len(projects)} venue JSON files in Chromium.")

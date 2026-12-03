@@ -4,6 +4,8 @@ Prototipo per simulare la vista del palco o dello schermo da una seduta o da un 
 
 La [demo standalone](Palco.html) include il lettore PDF. Il [caso di Toronto](examples/toronto-opera-house.json) è una configurazione importabile basata su misure pubblicate. [Fonti e ipotesi](examples/README.md).
 
+Dal posto selezionato si può ruotare lo sguardo trascinando la scena con il mouse o con un dito. Le frecce della tastiera e i controlli sotto la vista agiscono sui due assi. **Ricentra** o **Home** ripristinano l’inquadratura verso il palco. La rotazione arriva a 85° per lato e a 50° sopra o sotto l’inquadratura iniziale.
+
 ## Dalla planimetria alla sala
 
 1. Importa una pianta orientata con il palco in alto. I formati supportati sono PNG, JPG, WebP e PDF (prima pagina). Per i disegni CAD è richiesta un’esportazione PDF.
