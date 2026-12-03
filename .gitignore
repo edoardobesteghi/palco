@@ -3,4 +3,5 @@
 node_modules/
 __pycache__/
 *.zip
+!/Piante-Palco.zip
 !examples/datasets/Palco-dataset.zip

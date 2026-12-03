@@ -8,6 +8,8 @@ Dal posto selezionato si può ruotare lo sguardo trascinando la scena con il mou
 
 ## Dalla planimetria alla sala
 
+La [cartella di prova](Piante-Palco.zip) contiene le piante di The Beats e The Opera House, quattro interni e le distanze per calibrarle.
+
 1. Importa una pianta orientata con il palco in alto. I formati supportati sono PNG, JPG, WebP e PDF (prima pagina). Per i disegni CAD è richiesta un’esportazione PDF.
 2. Calibra la scala con una distanza nota in metri tra due punti del disegno.
 3. Definisci ogni fila tramite gli estremi, il numero di posti e la quota. Per una gradinata regolare imposta interasse e dislivello tra file. Il parterre è un rettangolo definito da due vertici opposti.
