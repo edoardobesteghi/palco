@@ -1,4 +1,6 @@
 .openai/
 .DS_Store
 node_modules/
+__pycache__/
 *.zip
+!examples/datasets/Palco-dataset.zip

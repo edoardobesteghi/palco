@@ -1,0 +1,2 @@
+# Preserve the checksum of the original CSV and its CRLF records.
+examples/datasets/hk-seats/source/*.csv -text whitespace=cr-at-eol

@@ -1,0 +1,110 @@
+{
+  "source_revision": "9ffb74c1c158104fa302baea8e18087d31906bcd",
+  "license": "CC-BY-4.0",
+  "samples": [
+    {
+      "id": "kitchen_0",
+      "subset": "kitchen",
+      "room_type": "kitchen",
+      "layout_id": 0,
+      "json": "kitchen_0.json",
+      "png": "kitchen_0.png",
+      "source_url": "https://huggingface.co/datasets/OldDelorean/FloorplanQA-Layouts/resolve/9ffb74c1c158104fa302baea8e18087d31906bcd/layouts/kitchen/room_0.json",
+      "source_sha256": "9e30734e275ab24062f8ecba30b13a52783a8f233ceaa66cecc424c4e8c1a768",
+      "width_px": 497,
+      "height_px": 449,
+      "pixels_per_meter": 160,
+      "calibration": {
+        "points_px": [
+          [
+            24,
+            424
+          ],
+          [
+            472,
+            424
+          ]
+        ],
+        "distance_m": 2.8
+      }
+    },
+    {
+      "id": "living_room_0",
+      "subset": "living_room",
+      "room_type": "living_room",
+      "layout_id": 0,
+      "json": "living_room_0.json",
+      "png": "living_room_0.png",
+      "source_url": "https://huggingface.co/datasets/OldDelorean/FloorplanQA-Layouts/resolve/9ffb74c1c158104fa302baea8e18087d31906bcd/layouts/living_room/room_0.json",
+      "source_sha256": "a88b80a6457c652969b3f74799e765715b48663b6d3460308f1de74d0afd1d32",
+      "width_px": 657,
+      "height_px": 977,
+      "pixels_per_meter": 160,
+      "calibration": {
+        "points_px": [
+          [
+            24,
+            952
+          ],
+          [
+            632,
+            952
+          ]
+        ],
+        "distance_m": 3.8
+      }
+    },
+    {
+      "id": "bedroom_0",
+      "subset": "bedroom",
+      "room_type": "bedroom",
+      "layout_id": 0,
+      "json": "bedroom_0.json",
+      "png": "bedroom_0.png",
+      "source_url": "https://huggingface.co/datasets/OldDelorean/FloorplanQA-Layouts/resolve/9ffb74c1c158104fa302baea8e18087d31906bcd/layouts/bedroom/room_0.json",
+      "source_sha256": "40a7506a81f8fbcc6d0fa03085c7a43d737ba76b0c9f85fbe07e4475dcee2b17",
+      "width_px": 497,
+      "height_px": 561,
+      "pixels_per_meter": 160,
+      "calibration": {
+        "points_px": [
+          [
+            24,
+            536
+          ],
+          [
+            472,
+            536
+          ]
+        ],
+        "distance_m": 2.8
+      }
+    },
+    {
+      "id": "hssd_0",
+      "subset": "hssd",
+      "room_type": "bedroom",
+      "layout_id": 0,
+      "json": "hssd_0.json",
+      "png": "hssd_0.png",
+      "source_url": "https://huggingface.co/datasets/OldDelorean/FloorplanQA-Layouts/resolve/9ffb74c1c158104fa302baea8e18087d31906bcd/layouts/hssd/room_0.json",
+      "source_sha256": "a3e1d60349512a9edfb39cc691b9338147f163072b87c55afd372e33361188fc",
+      "width_px": 1251,
+      "height_px": 941,
+      "pixels_per_meter": 160,
+      "calibration": {
+        "points_px": [
+          [
+            24,
+            905
+          ],
+          [
+            1209,
+            905
+          ]
+        ],
+        "distance_m": 7.404
+      }
+    }
+  ]
+}

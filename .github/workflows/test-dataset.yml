@@ -1,0 +1,28 @@
+name: Dataset browser test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/**'
+      - 'tests/browser_dataset.py'
+      - '.github/workflows/test-dataset.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium and Playwright
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Upload dataset plans and reopen saved venues
+        run: python tests/browser_dataset.py

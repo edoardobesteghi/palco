@@ -36,6 +36,8 @@ Il test di integrazione `tests/smoke-dom.mjs` usa LinkeDOM e un Canvas Skia per 
 
 ## Riferimenti
 
+Il [dataset di collaudo](examples/datasets/README.md) comprende i layout metrici FloorplanQA e un caso concerto di Hong Kong con conteggi verificabili.
+
 - Esempio del flusso di selezione e vista da una poltrona cinematografica. [seats.movie](https://seats.movie/)
 - Lettura della prima pagina PDF e rasterizzazione alla scala di visualizzazione. [Mozilla PDF.js](https://mozilla.github.io/pdf.js/examples/)
 - Disegno e composizione della vista nel browser. [MDN Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API)

@@ -1,0 +1,130 @@
+{
+  "method": "Importazione come File nell’editor con DOM simulato e canvas raster nativo. Scala documentata del disegno, una fila di cinque posti e un palco inseriti dal test. Salvataggio, ricarica e cambio di posto verificati.",
+  "results": [
+    {
+      "file": "floorplanqa/bedroom_0.png",
+      "sha256": "54857dc737dd1604bc109b87d141c3471f83e730c5840ea61f11fd8fa7c7e593",
+      "bytes": 2511,
+      "input": [
+        497,
+        561
+      ],
+      "unit": "px",
+      "rasterPx": [
+        497,
+        561
+      ],
+      "testGeometry": {
+        "pixelsPerMeter": 160,
+        "calibratedMeters": [
+          3.1063,
+          3.5062
+        ],
+        "insertedSeats": 5
+      },
+      "meanThumbnailError": 0.29,
+      "frameSha256": "fb15ee016ddc824ed369cb63a15c35784093a7a519e15d05b136d2cfa2e1bf7d",
+      "ok": true
+    },
+    {
+      "file": "floorplanqa/hssd_0.png",
+      "sha256": "0b651c669257c37336999df5306031cb39c2f95a128c6c9d8586c516f843f47f",
+      "bytes": 13909,
+      "input": [
+        1251,
+        941
+      ],
+      "unit": "px",
+      "rasterPx": [
+        1251,
+        941
+      ],
+      "testGeometry": {
+        "pixelsPerMeter": 160,
+        "calibratedMeters": [
+          7.8187,
+          5.8812
+        ],
+        "insertedSeats": 5
+      },
+      "meanThumbnailError": 0.46,
+      "frameSha256": "817b1f4b1853bd874572ce20943044a0f2bf4f00232b68f8a16a564755cc5d54",
+      "ok": true
+    },
+    {
+      "file": "floorplanqa/kitchen_0.png",
+      "sha256": "5ba0523541e3d0daf7b58a3c34d35132e0f6e3b7c1331f8ae07fd726d64c4681",
+      "bytes": 1971,
+      "input": [
+        497,
+        449
+      ],
+      "unit": "px",
+      "rasterPx": [
+        497,
+        449
+      ],
+      "testGeometry": {
+        "pixelsPerMeter": 160,
+        "calibratedMeters": [
+          3.1063,
+          2.8062
+        ],
+        "insertedSeats": 5
+      },
+      "meanThumbnailError": 0.35,
+      "frameSha256": "5f461202c2617a7fb1617d2bc1544635a0ea2587695fdcf205dffc75872e9b1a",
+      "ok": true
+    },
+    {
+      "file": "floorplanqa/living_room_0.png",
+      "sha256": "ac0831c1550f8db37618fbe64a65bdd59fac48f429d21ff3b83ddb5b4c6244da",
+      "bytes": 4564,
+      "input": [
+        657,
+        977
+      ],
+      "unit": "px",
+      "rasterPx": [
+        657,
+        977
+      ],
+      "testGeometry": {
+        "pixelsPerMeter": 160,
+        "calibratedMeters": [
+          4.1063,
+          6.1063
+        ],
+        "insertedSeats": 5
+      },
+      "meanThumbnailError": 0.31,
+      "frameSha256": "74c32d088c8d75607936571bc3c5f79ed671dd318471403e47589cb7e343f526",
+      "ok": true
+    },
+    {
+      "file": "hk-seats/the-beats.png",
+      "sha256": "b68f3b74952466a51be9f2e05cc03db08fd2f07addfce1c3972a20cffac5d77e",
+      "bytes": 43861,
+      "input": [
+        704,
+        928
+      ],
+      "unit": "px",
+      "rasterPx": [
+        704,
+        928
+      ],
+      "testGeometry": {
+        "pixelsPerMeter": 64,
+        "calibratedMeters": [
+          11,
+          14.5
+        ],
+        "insertedSeats": 5
+      },
+      "meanThumbnailError": 0.65,
+      "frameSha256": "37678b32256f9521146b726b935482dfa2a277e3910ec896501a36f7320e8c7c",
+      "ok": true
+    }
+  ]
+}
