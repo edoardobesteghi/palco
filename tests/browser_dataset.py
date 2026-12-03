@@ -135,7 +135,19 @@ def test_png(page: Page, file: Path, name: str, reference: dict | None):
     for key, expected in (("width", expected_width), ("depth", expected_depth)):
         assert isclose(saved[key], expected, rel_tol=0.025), f"{file.name}: {key} {saved[key]} vs {expected} m"
     assert saved["stage"]["y"] < saved["rows"][0]["a"]["y"] and saved["pit"] is None
-    page.get_by_role("button", name="Fila A, posto 1", exact=True).click()
+    # Aim at the drawn chair, not the content quad of a transformed SVG group.
+    # A hit test also catches overlays that would intercept a spectator's click.
+    seat = page.get_by_role("button", name="Fila A, posto 1", exact=True)
+    seat.scroll_into_view_if_needed()
+    x, y, hit_name = seat.evaluate("""seat => {
+      const chair = seat.querySelector('.vm-chair');
+      const box = chair.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const target = document.elementFromPoint(x, y)?.closest('.vm-seat');
+      return [x, y, target?.getAttribute('aria-label')];
+    }""")
+    assert hit_name == "Fila A, posto 1", f"Seat centre hits {hit_name} at ({x}, {y})"
+    page.mouse.click(x, y)
     expect(page.locator("#seat-name")).to_have_text("Fila A · Posto 1")
     check_render(page)
 
