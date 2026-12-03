@@ -1,16 +1,16 @@
 # Palco · Vista dal posto
 
-Seleziona un posto o tocca un punto del parterre per vedere il palco dalla posizione dello spettatore. Le due sale iniziali, Arena Lumen e Cinema Iris, sono esempi sintetici. Le piante e le modifiche restano nel browser.
+Prototipo per simulare la vista del palco o dello schermo da una seduta o da un punto del parterre. Arena Lumen e Cinema Iris sono due sale sintetiche. La geometria e le planimetrie sono salvate nel browser.
 
-Scarica il progetto, estrailo e apri con un doppio clic [Palco.html](Palco.html) nella cartella principale. Per provare un caso con misure documentate, usa **⋯ → Apri sala da file** e scegli `examples/toronto-opera-house.json`. Le fonti e le ipotesi sono in [examples/README.md](examples/README.md).
+La [demo standalone](Palco.html) include il lettore PDF. Il [caso di Toronto](examples/toronto-opera-house.json) è una configurazione importabile basata su misure pubblicate. [Fonti e ipotesi](examples/README.md).
 
-## Prova con la pianta di un fornitore
+## Dalla planimetria alla sala
 
-1. Apri **Modifica sala → Pianta**. Carica un PNG, JPG, WebP o la prima pagina di un PDF. Orienta il disegno con il palco in alto. Per un originale CAD, usa un PDF esportato dal CAD.
-2. Indica una distanza in metri, premi **Segna due punti** e tocca gli estremi della quota sul disegno. Scegli una misura lunga e verificabile, ad esempio la larghezza della sala.
-3. In **File e posti** indica gli estremi e il numero di posti di una fila. Per una gradinata regolare usa **Duplica** e imposta distanza e dislivello tra file. In **Parterre** puoi delimitare un rettangolo con due tocchi.
-4. In **Palco** o **Schermo** inserisci le dimensioni in metri e segna il centro. Premi **Applica alla sala** e seleziona sulla mappa i punti da confrontare.
-5. Dal menu **⋯** usa **Esporta sala (.json)** per conservare la configurazione. Il file include la pianta. Per provare un altro allestimento puoi spostare il palco ed esportare una seconda copia.
+1. Importa una pianta orientata con il palco in alto. I formati supportati sono PNG, JPG, WebP e PDF (prima pagina). Per i disegni CAD è richiesta un’esportazione PDF.
+2. Calibra la scala con una distanza nota in metri tra due punti del disegno.
+3. Definisci ogni fila tramite gli estremi, il numero di posti e la quota. Per una gradinata regolare imposta interasse e dislivello tra file. Il parterre è un rettangolo definito da due vertici opposti.
+4. Posiziona il centro del palco o dello schermo e specifica larghezza, profondità e altezza in metri.
+5. Esporta la configurazione in JSON. Il file include la pianta e consente di riusare la stessa sala per allestimenti diversi.
 
 ## Geometria e limiti
 
