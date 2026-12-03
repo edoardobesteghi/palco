@@ -94,6 +94,7 @@ def demo_page(browser: Browser, url: str, touch=False, offline=False):
         if offline:
             context.set_offline(True)
         page = context.new_page()
+        page.on("console", lambda message: print(message.text, flush=True) if message.text.startswith("Palco PDF:") else None)
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(url)
@@ -518,7 +519,11 @@ def main():
             print("[Offline] Download the tester pack from the standalone HTML with networking disabled", flush=True)
             with demo_page(browser, (ROOT / "Palco.html").as_uri(), offline=True) as page:
                 page.locator("#upload-plan").click()
-                check_download(page.get_by_role("dialog"))
+                dialog = page.get_by_role("dialog")
+                check_download(dialog)
+                pdf = next(path for path in images if path.suffix == ".pdf")
+                dialog.locator('[data-id="file"]').set_input_files(pdf)
+                expect(dialog.locator('[data-id="status"]')).to_contain_text("Nuova pianta pronta")
             print("[Camera] Desktop mouse, keyboard, resize, seat change and touch gestures", flush=True)
             with demo_page(browser, url) as page:
                 test_head_look(page)

@@ -94,6 +94,7 @@
       if (error?.name === "PasswordException") {
         throw new Error("Il PDF è protetto da password. Carica una copia sbloccata o un’immagine.");
       }
+      console.warn("Palco PDF:", error?.message || error?.name);
       throw new Error(
         "Non riesco a leggere la prima pagina del PDF. Controlla il file o esportala come immagine.",
         { cause: error },
